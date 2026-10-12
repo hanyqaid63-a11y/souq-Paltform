@@ -153,6 +153,8 @@
             </button>
         </form>
 
+        <p class="mt-4 text-center text-xs text-slate-500">{{ __('ui.access_log_privacy_notice') }}</p>
+
         <p class="mt-6 text-center text-sm text-slate-400">
             {{ __('ui.already_have_account') }}
             <a href="{{ route('login') }}" class="font-semibold text-[#e3c96f] underline-offset-4 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-[#d4b85c]">

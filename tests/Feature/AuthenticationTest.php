@@ -41,7 +41,10 @@ class AuthenticationTest extends TestCase
     public function test_guest_authentication_pages_render_in_arabic_rtl(): void
     {
         $this->get(route('home'))->assertOk()->assertSee(route('register'));
-        $this->get(route('register'))->assertOk()->assertSee('lang="ar" dir="rtl"', false);
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSee('lang="ar" dir="rtl"', false)
+            ->assertSee(__('ui.access_log_privacy_notice'));
         $this->get(route('login'))->assertOk()->assertSee('lang="ar" dir="rtl"', false);
     }
 
