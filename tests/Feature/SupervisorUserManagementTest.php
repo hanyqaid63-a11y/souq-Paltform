@@ -9,6 +9,7 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -77,9 +78,10 @@ class SupervisorUserManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Name')
             ->assertSee('Email')
-            ->assertDontSee('data.password', false)
-            ->assertDontSee('data.remember_token', false)
-            ->assertDontSee('data.last_seen_at', false)
+            ->assertSee('New password')
+            ->assertSee('Confirm new password')
+            ->assertDontSee('remember_token', false)
+            ->assertDontSee('last_seen_at', false)
             ->assertDontSee($user->getAuthPassword(), false)
             ->assertDontSee($user->getRememberToken(), false);
     }
@@ -110,6 +112,70 @@ class SupervisorUserManagementTest extends TestCase
         $this->assertSame('01112345678', $user->whatsapp_number);
         $this->assertSame('Giza', $user->address);
         $this->assertFalse($user->is_admin);
+    }
+
+    public function test_administrator_can_update_a_user_password_with_confirmation(): void
+    {
+        $administrator = $this->createAdmin();
+        $user = User::factory()->create(['password' => 'OldValidPassword123!']);
+
+        Livewire::actingAs($administrator)
+            ->test(EditUser::class, ['record' => $user->getKey()])
+            ->fillForm([
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'whatsapp_number' => $user->whatsapp_number,
+                'address' => $user->address,
+                'password' => 'NewValidPassword456!',
+                'password_confirmation' => 'NewValidPassword456!',
+                'is_admin' => false,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue(Hash::check('NewValidPassword456!', $user->fresh()->password));
+    }
+
+    public function test_blank_password_keeps_the_existing_password_and_mismatched_confirmation_is_rejected(): void
+    {
+        $administrator = $this->createAdmin();
+        $user = User::factory()->create(['password' => 'OldValidPassword123!']);
+        $existingHash = $user->password;
+
+        Livewire::actingAs($administrator)
+            ->test(EditUser::class, ['record' => $user->getKey()])
+            ->fillForm([
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'whatsapp_number' => $user->whatsapp_number,
+                'address' => $user->address,
+                'password' => '',
+                'password_confirmation' => '',
+                'is_admin' => false,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame($existingHash, $user->fresh()->password);
+
+        Livewire::actingAs($administrator)
+            ->test(EditUser::class, ['record' => $user->getKey()])
+            ->fillForm([
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'whatsapp_number' => $user->whatsapp_number,
+                'address' => $user->address,
+                'password' => 'NewValidPassword456!',
+                'password_confirmation' => 'NotTheSamePassword456!',
+                'is_admin' => false,
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['password' => 'confirmed']);
+
+        $this->assertSame($existingHash, $user->fresh()->password);
     }
 
     public function test_email_must_remain_unique_when_an_account_is_edited(): void

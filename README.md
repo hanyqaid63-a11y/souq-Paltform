@@ -37,7 +37,7 @@ The `/supervisor` dashboard shows non-admin account totals, accounts created tod
 
 ## Supervisor user management
 
-Administrators can use **Users** in the `/supervisor` navigation to search and filter existing accounts, view account details, edit contact information and administrator status, or delete another account after confirmation. Account creation and password changes are not available there. Administrators cannot change their own administrator status, delete their own account, or remove the final administrator.
+Administrators can use **Users** in the `/supervisor` navigation to search and filter existing accounts, view account details, edit contact information and administrator status, optionally set a new password with confirmation, or delete another account after confirmation. Leave the new password fields blank to preserve the current password. Account creation and viewing stored passwords are not available there. Administrators cannot change their own administrator status, delete their own account, or remove the final administrator.
 
 ## Learning Laravel
 

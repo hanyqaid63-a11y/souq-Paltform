@@ -77,6 +77,11 @@ class EditUser extends EditRecord
         $record->whatsapp_number = $data['whatsapp_number'] ?? null;
         $record->address = $data['address'] ?? null;
         $record->is_admin = (bool) $data['is_admin'];
+
+        if (filled($data['password'] ?? null)) {
+            $record->password = $data['password'];
+        }
+
         $record->save();
 
         return $record;
