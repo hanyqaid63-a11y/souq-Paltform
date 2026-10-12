@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Support\AccessLogClientSignals;
 use App\Support\EgyptianMobileNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -36,7 +37,10 @@ class RegisterRequest extends FormRequest
             $normalized['whatsapp_number'] = EgyptianMobileNumber::normalize($whatsappNumber);
         }
 
-        $this->merge($normalized);
+        $this->merge([
+            ...$normalized,
+            ...AccessLogClientSignals::sanitizeRequestInput($this->all()),
+        ]);
     }
 
     /**
@@ -63,6 +67,7 @@ class RegisterRequest extends FormRequest
             'whatsapp_same_as_phone' => ['sometimes', 'boolean'],
             'address' => ['nullable', 'string', 'max:500'],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
+            ...AccessLogClientSignals::validationRules(),
         ];
     }
 }

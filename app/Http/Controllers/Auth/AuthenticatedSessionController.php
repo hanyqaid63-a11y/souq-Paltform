@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
+use App\Support\AccessLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,7 +19,7 @@ class AuthenticatedSessionController extends Controller
         return view('auth.login');
     }
 
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request, AccessLogger $accessLogger): RedirectResponse
     {
         if (! Auth::attempt($request->safe()->only(['email', 'password']), $request->boolean('remember'))) {
             return back()
@@ -29,6 +31,8 @@ class AuthenticatedSessionController extends Controller
         DB::table('users')
             ->where('id', Auth::id())
             ->update(['last_seen_at' => now()]);
+
+        $accessLogger->record(User::query()->findOrFail(Auth::id()), 'login', $request);
 
         return redirect()->intended(route('home'));
     }

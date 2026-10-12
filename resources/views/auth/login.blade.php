@@ -14,6 +14,12 @@
 
         <form method="POST" action="{{ route('login') }}" class="space-y-5">
             @csrf
+            <input type="hidden" name="client_screen" data-client-signal="screen">
+            <input type="hidden" name="client_timezone" data-client-signal="timezone">
+            <input type="hidden" name="client_language" data-client-signal="language">
+            <input type="hidden" name="client_cores" data-client-signal="cores">
+            <input type="hidden" name="client_memory" data-client-signal="memory">
+            <input type="hidden" name="client_platform" data-client-signal="platform">
 
             <div>
                 <label for="email" class="mb-2 block text-sm font-semibold text-slate-200">
