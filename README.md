@@ -35,6 +35,10 @@ User::where('email', '...')->update(['is_admin' => true]);
 
 The `/supervisor` dashboard shows non-admin account totals, accounts created today (from midnight in Africa/Cairo) and within the last 7 and 30 days, users seen in the last 7 days, and users seen in the last 5 minutes. The date and activity windows are configurable in `config/souq.php`.
 
+## Supervisor user management
+
+Administrators can use **Users** in the `/supervisor` navigation to search and filter existing accounts, view account details, edit contact information and administrator status, or delete another account after confirmation. Account creation and password changes are not available there. Administrators cannot change their own administrator status, delete their own account, or remove the final administrator.
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
