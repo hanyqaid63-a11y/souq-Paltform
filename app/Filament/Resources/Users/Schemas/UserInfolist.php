@@ -2,8 +2,14 @@
 
 namespace App\Filament\Resources\Users\Schemas;
 
+use App\Filament\Resources\Users\Pages\ViewUser;
+use App\Filament\Resources\Users\UserResource;
 use Filament\Infolists\Components\IconEntry;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class UserInfolist
@@ -37,6 +43,98 @@ class UserInfolist
                     ->label('Last seen')
                     ->dateTime()
                     ->placeholder('-'),
+                Section::make('Network & device')
+                    ->schema([
+                        Section::make('Registration')
+                            ->schema(self::accessEventEntries('registration')),
+                        Section::make('Latest login')
+                            ->schema(self::accessEventEntries('latest_login')),
+                        RepeatableEntry::make('access_events')
+                            ->label('Last 20 access events')
+                            ->table([
+                                TableColumn::make('Date'),
+                                TableColumn::make('Event'),
+                                TableColumn::make('IP'),
+                                TableColumn::make('Browser'),
+                                TableColumn::make('OS'),
+                                TableColumn::make('Device type'),
+                                TableColumn::make('Screen'),
+                                TableColumn::make('Timezone'),
+                            ])
+                            ->schema([
+                                TextEntry::make('created_at')
+                                    ->dateTime('M j, Y H:i', 'Africa/Cairo'),
+                                TextEntry::make('event'),
+                                TextEntry::make('ip_address'),
+                                TextEntry::make('browser'),
+                                TextEntry::make('os'),
+                                TextEntry::make('device_type'),
+                                TextEntry::make('screen'),
+                                TextEntry::make('timezone'),
+                            ])
+                            ->state(fn (ViewUser $livewire): array => $livewire->networkDeviceData['events'] ?? [])
+                            ->placeholder('No data recorded'),
+                        TextEntry::make('same_ip_accounts_count')
+                            ->label('Other accounts on the same IP')
+                            ->state(fn (ViewUser $livewire): int => $livewire->networkDeviceData['same_ip_accounts']['count'] ?? 0),
+                        RepeatableEntry::make('same_ip_accounts')
+                            ->label('Accounts')
+                            ->schema([
+                                TextEntry::make('name')
+                                    ->url(fn (Get $get): string => UserResource::getUrl('view', [
+                                        'record' => $get('id'),
+                                    ])),
+                                TextEntry::make('id')
+                                    ->label('ID'),
+                            ])
+                            ->state(fn (ViewUser $livewire): array => $livewire->networkDeviceData['same_ip_accounts']['accounts'] ?? [])
+                            ->placeholder('No data recorded'),
+                        TextEntry::make('same_device_accounts_count')
+                            ->label('Other accounts on the same device')
+                            ->state(fn (ViewUser $livewire): int => $livewire->networkDeviceData['same_device_accounts']['count'] ?? 0),
+                        RepeatableEntry::make('same_device_accounts')
+                            ->label('Accounts')
+                            ->schema([
+                                TextEntry::make('name')
+                                    ->url(fn (Get $get): string => UserResource::getUrl('view', [
+                                        'record' => $get('id'),
+                                    ])),
+                                TextEntry::make('id')
+                                    ->label('ID'),
+                            ])
+                            ->state(fn (ViewUser $livewire): array => $livewire->networkDeviceData['same_device_accounts']['accounts'] ?? [])
+                            ->placeholder('No data recorded'),
+                    ])
+                    ->columns(2),
             ]);
+    }
+
+    /**
+     * @return array<int, TextEntry>
+     */
+    private static function accessEventEntries(string $event): array
+    {
+        $labels = [
+            'ip_address' => 'IP address',
+            'browser' => 'Browser',
+            'browser_version' => 'Browser version',
+            'os' => 'Operating system',
+            'device_type' => 'Device type',
+            'screen' => 'Screen',
+            'timezone' => 'Timezone',
+            'language' => 'Language',
+            'created_at' => 'Date (Cairo)',
+        ];
+
+        return collect($labels)
+            ->map(fn (string $label, string $field): TextEntry => TextEntry::make("{$event}_{$field}")
+                ->label($label)
+                ->state(fn (ViewUser $livewire): mixed => data_get($livewire->networkDeviceData, "{$event}.{$field}"))
+                ->when(
+                    $field === 'created_at',
+                    fn (TextEntry $entry): TextEntry => $entry->dateTime('M j, Y H:i', 'Africa/Cairo'),
+                )
+                ->placeholder('No data recorded'))
+            ->all();
     }
 }
