@@ -25,6 +25,16 @@ Laravel is accessible, powerful, and provides tools required for large, robust a
 
 Registration collects a name, email address, Egyptian mobile phone number, WhatsApp number (or an option to reuse the phone number), an optional address, and a password with confirmation. Phone and WhatsApp numbers are normalized to an 11-digit Egyptian mobile number beginning with `01`; Arabic-Indic and Persian digits, country-code prefixes, and common spacing or dash formats are supported. Existing accounts retain nullable contact fields until their details can be added.
 
+## Supervisor dashboard
+
+Grant an existing account supervisor access explicitly:
+
+```php
+User::where('email', '...')->update(['is_admin' => true]);
+```
+
+The `/supervisor` dashboard shows non-admin account totals, accounts created today (from midnight in Africa/Cairo) and within the last 7 and 30 days, users seen in the last 7 days, and users seen in the last 5 minutes. The date and activity windows are configurable in `config/souq.php`.
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
