@@ -88,6 +88,14 @@ Authenticated web requests update `last_seen_at` only when it is empty or older 
 
 Authenticated public pages send a lightweight heartbeat every `souq.presence_heartbeat_seconds` (45 seconds by default) while the browser tab is visible. The heartbeat interval must remain shorter than the configured online window. Hidden tabs stop pinging and send one ping when shown again. A closed browser does not send a logout, so the account becomes Offline after the online window passes. **Offline does not necessarily mean the user logged out**; the tab may be hidden, the browser may be closed, or the session/network may have expired.
 
+### User profile
+
+Signed-in users can open `/profile` to view and edit their own name, email, Egyptian phone and WhatsApp numbers, address, and short bio; email changes require the current password. Password changes verify the current password, rotate the remember-me token, and keep the current session signed in. The profile page also supports owner-only WebP avatar and cover uploads and removal.
+
+Only real WebP image content is accepted. By default, avatars are limited to 2 MB and at least 200 × 200 pixels; covers are limited to 4 MB and at least 800 pixels wide. Both dimensions are capped at 4000 pixels. Uploaded images are center-cropped and re-encoded to 400 × 400 (avatar) or 1600 × 600 (cover), stripping embedded metadata. These limits and output sizes are configurable under `profile_image` in `config/souq.php`.
+
+Images are stored on the public disk at `storage/app/public/profiles/{user_id}/` and served through `/storage`. Create the public symlink with `php artisan storage:link` on a new installation. Replacing or removing an image deletes only that owner's previous image inside their own profile directory.
+
 ### Registration and login access logs
 
 Successful registrations and logins create a `user_access_logs` record. It contains the event time, the request IP, the user-agent string and parsed browser/operating-system/device type, plus optional browser-provided screen size, timezone, language, CPU-core count, and device-memory estimate. The registration form displays a short Arabic notice explaining this security logging.
