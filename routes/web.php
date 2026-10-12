@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
@@ -20,3 +21,19 @@ Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
 Route::post('/presence/ping', fn () => response()->noContent())
     ->middleware(['auth', 'throttle:presence'])
     ->name('presence.ping');
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
+        ->middleware('throttle:profile-password')
+        ->name('profile.password.update');
+    Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])
+        ->middleware('throttle:profile-image')
+        ->name('profile.avatar.store');
+    Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.destroy');
+    Route::post('/profile/cover', [ProfileController::class, 'updateCover'])
+        ->middleware('throttle:profile-image')
+        ->name('profile.cover.store');
+    Route::delete('/profile/cover', [ProfileController::class, 'removeCover'])->name('profile.cover.destroy');
+});

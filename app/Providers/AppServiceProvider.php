@@ -37,5 +37,11 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('presence', fn (Request $request): Limit => Limit::perMinute(4)
             ->by('presence|'.$request->user()?->getAuthIdentifier()));
+
+        RateLimiter::for('profile-image', fn (Request $request): Limit => Limit::perMinute(10)
+            ->by('profile-image|'.$request->user()?->getAuthIdentifier()));
+
+        RateLimiter::for('profile-password', fn (Request $request): Limit => Limit::perMinute(5)
+            ->by('profile-password|'.$request->user()?->getAuthIdentifier()));
     }
 }
