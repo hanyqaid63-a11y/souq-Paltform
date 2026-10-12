@@ -89,6 +89,8 @@ class ProfileTest extends TestCase
             ->assertSee('data-profile-whatsapp-field', false)
             ->assertSee('URL.createObjectURL(file)', false)
             ->assertSee('image/webp', false)
+            ->assertSee(__('ui.edit_cover'))
+            ->assertDontSee(__('ui.remove_cover'))
             ->assertSee(__('ui.edit_profile'));
     }
 
@@ -173,7 +175,10 @@ class ProfileTest extends TestCase
         $this->get(route('profile'))
             ->assertOk()
             ->assertSee($user->avatar_url, false)
-            ->assertSee($user->cover_url, false);
+            ->assertSee($user->cover_url, false)
+            ->assertDontSee(__('ui.edit_cover'))
+            ->assertSee('class="mb-0 ms-auto"', false)
+            ->assertSee(__('ui.remove_cover'));
     }
 
     public function test_non_webp_uploads_are_rejected_without_storing_files(): void

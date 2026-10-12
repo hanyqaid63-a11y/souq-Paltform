@@ -20,32 +20,34 @@
                 <img id="cover-preview" src="{{ $user->cover_url ?? '' }}" data-original-src="{{ $user->cover_url ?? '' }}" alt="" class="{{ $user->cover_url ? 'block' : 'hidden' }} size-full object-cover" @if (! $user->cover_url) hidden @endif>
                 <div id="cover-placeholder" class="absolute inset-0 bg-gradient-to-br from-[#17283a] via-[#38505d] to-[#887544] {{ $user->cover_url ? 'hidden' : '' }}" @if ($user->cover_url) hidden @endif aria-hidden="true"></div>
                 <div class="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent p-3 sm:p-5">
-                    <form method="POST" action="{{ route('profile.cover.store') }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2" data-profile-image-form data-preview="#cover-preview" data-placeholder="#cover-placeholder" data-max-bytes="{{ config('souq.profile_image.cover_max_kb') * 1024 }}" data-max-mb="{{ config('souq.profile_image.cover_max_kb') / 1024 }}">
-                        @csrf
-                        <input id="cover-file" type="file" name="cover" accept="image/webp" class="peer sr-only" data-profile-file aria-invalid="{{ $errors->has('cover') ? 'true' : 'false' }}" @if ($errors->has('cover')) aria-describedby="cover-server-error" @endif>
-                        <label for="cover-file" class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#101b2a]/90 px-3 py-2 text-sm font-semibold text-white ring-1 ring-white/20 transition hover:bg-[#253448] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#d4b85c]">
-                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.5-2h4l1.5 2h2A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-9Z"/>
-                                <circle cx="12" cy="12.5" r="3.5"/>
-                            </svg>
-                            {{ __('ui.edit_cover') }}
-                        </label>
-                        <div class="hidden flex-wrap items-center gap-2" data-upload-actions>
-                            <button type="submit" class="rounded-xl bg-[#d4b85c] px-3 py-2 text-sm font-bold text-[#151a20] transition hover:bg-[#e1c96e] disabled:cursor-not-allowed disabled:opacity-50" data-upload-save>
-                                {{ __('ui.save_image') }}
-                            </button>
-                            <button type="button" class="rounded-xl border border-white/30 bg-[#101b2a]/90 px-3 py-2 text-sm font-semibold text-white hover:bg-[#253448]" data-upload-cancel>
-                                {{ __('ui.cancel') }}
-                            </button>
-                            <p class="w-full text-xs text-white" data-webp-rule>{{ __('ui.webp_only_rule') }}</p>
-                            <p class="hidden w-full text-xs text-red-200" role="alert" data-upload-error></p>
-                        </div>
-                        @error('cover')
-                            <p id="cover-server-error" class="w-full text-sm font-semibold text-red-200" role="alert">{{ $message }}</p>
-                        @enderror
-                    </form>
+                    @if (! $user->cover_path || $errors->has('cover'))
+                        <form method="POST" action="{{ route('profile.cover.store') }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2" data-profile-image-form data-preview="#cover-preview" data-placeholder="#cover-placeholder" data-max-bytes="{{ config('souq.profile_image.cover_max_kb') * 1024 }}" data-max-mb="{{ config('souq.profile_image.cover_max_kb') / 1024 }}">
+                            @csrf
+                            <input id="cover-file" type="file" name="cover" accept="image/webp" class="peer sr-only" data-profile-file aria-invalid="{{ $errors->has('cover') ? 'true' : 'false' }}" @if ($errors->has('cover')) aria-describedby="cover-server-error" @endif>
+                            <label for="cover-file" class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#101b2a]/90 px-3 py-2 text-sm font-semibold text-white ring-1 ring-white/20 transition hover:bg-[#253448] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#d4b85c]">
+                                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.5-2h4l1.5 2h2A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-9Z"/>
+                                    <circle cx="12" cy="12.5" r="3.5"/>
+                                </svg>
+                                {{ __('ui.edit_cover') }}
+                            </label>
+                            <div class="hidden flex-wrap items-center gap-2" data-upload-actions>
+                                <button type="submit" class="rounded-xl bg-[#d4b85c] px-3 py-2 text-sm font-bold text-[#151a20] transition hover:bg-[#e1c96e] disabled:cursor-not-allowed disabled:opacity-50" data-upload-save>
+                                    {{ __('ui.save_image') }}
+                                </button>
+                                <button type="button" class="rounded-xl border border-white/30 bg-[#101b2a]/90 px-3 py-2 text-sm font-semibold text-white hover:bg-[#253448]" data-upload-cancel>
+                                    {{ __('ui.cancel') }}
+                                </button>
+                                <p class="w-full text-xs text-white" data-webp-rule>{{ __('ui.webp_only_rule') }}</p>
+                                <p class="hidden w-full text-xs text-red-200" role="alert" data-upload-error></p>
+                            </div>
+                            @error('cover')
+                                <p id="cover-server-error" class="w-full text-sm font-semibold text-red-200" role="alert">{{ $message }}</p>
+                            @enderror
+                        </form>
+                    @endif
                     @if ($user->cover_path)
-                        <form method="POST" action="{{ route('profile.cover.destroy') }}" class="mb-0">
+                        <form method="POST" action="{{ route('profile.cover.destroy') }}" class="mb-0 ms-auto">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="rounded-xl border border-white/30 bg-[#101b2a]/90 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-950/80">
@@ -115,7 +117,7 @@
                             </div>
                         </div>
                     </div>
-                    <a href="#edit-info" class="inline-flex shrink-0 items-center justify-center rounded-xl border border-[#827847]/70 px-4 py-2.5 text-sm font-semibold text-[#e3c96f] transition hover:bg-[#d4b85c]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
+                    <a href="#edit-info" class="relative z-20 inline-flex shrink-0 self-end items-center justify-center rounded-xl border border-[#827847]/70 px-4 py-2.5 text-sm font-semibold text-[#e3c96f] transition hover:bg-[#d4b85c]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
                         {{ __('ui.edit_profile') }}
                     </a>
                 </div>
