@@ -84,7 +84,9 @@ The `users` table contains:
 | `last_seen_at` | Nullable, indexed timestamp used by the activity dashboard. |
 | `created_at`, `updated_at` | Laravel timestamps. |
 
-Authenticated web requests update `last_seen_at` only when it is empty or older than 60 seconds. The update is performed through the query builder and does not alter `updated_at`. Successful login also records activity immediately.
+Authenticated web requests update `last_seen_at` only when it is empty or older than 60 seconds. The update is performed through the query builder and does not alter `updated_at`. Successful login also records activity immediately. A user is shown as **Online** when `last_seen_at` is within `souq.stats.online_user_minutes` (5 minutes by default), and otherwise **Offline**; blocked accounts are always Offline. Logging out clears `last_seen_at` immediately without changing `updated_at`.
+
+Authenticated public pages send a lightweight heartbeat every `souq.presence_heartbeat_seconds` (45 seconds by default) while the browser tab is visible. The heartbeat interval must remain shorter than the configured online window. Hidden tabs stop pinging and send one ping when shown again. A closed browser does not send a logout, so the account becomes Offline after the online window passes. **Offline does not necessarily mean the user logged out**; the tab may be hidden, the browser may be closed, or the session/network may have expired.
 
 ### Registration and login access logs
 
