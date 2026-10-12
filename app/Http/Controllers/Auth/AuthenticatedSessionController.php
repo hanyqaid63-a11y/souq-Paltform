@@ -49,6 +49,14 @@ class AuthenticatedSessionController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        $userId = Auth::id();
+
+        if ($userId !== null) {
+            DB::table('users')
+                ->where('id', $userId)
+                ->update(['last_seen_at' => null]);
+        }
+
         Auth::logout();
 
         $request->session()->invalidate();
