@@ -11,12 +11,17 @@
         @auth
             <h1 class="text-3xl font-bold text-white">{{ __('ui.welcome', ['name' => auth()->user()->name]) }}</h1>
             <p class="mt-3 text-slate-400">{{ __('ui.home_description') }}</p>
-            <form method="POST" action="{{ route('logout') }}" class="mt-8">
-                @csrf
-                <button type="submit" class="rounded-xl border border-[#827847]/70 px-5 py-2.5 font-semibold text-[#e3c96f] transition hover:bg-[#d4b85c]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
-                    {{ __('ui.logout') }}
-                </button>
-            </form>
+            <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+                <a href="{{ route('profile') }}" class="rounded-xl border border-[#827847]/70 px-5 py-2.5 font-semibold text-[#e3c96f] transition hover:bg-[#d4b85c]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
+                    {{ __('ui.my_profile') }}
+                </a>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="rounded-xl border border-[#827847]/70 px-5 py-2.5 font-semibold text-[#e3c96f] transition hover:bg-[#d4b85c]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
+                        {{ __('ui.logout') }}
+                    </button>
+                </form>
+            </div>
         @else
             <h1 class="text-3xl font-bold text-white">{{ __('ui.brand') }}</h1>
             <p class="mt-3 text-slate-400">{{ __('ui.guest_home_description') }}</p>

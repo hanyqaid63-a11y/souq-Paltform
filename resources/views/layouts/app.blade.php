@@ -8,7 +8,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-screen font-sans antialiased">
-        <main class="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6">
+        <main class="@yield('main_class', 'flex min-h-screen items-center justify-center px-4 py-10 sm:px-6')">
             @yield('content')
         </main>
         @if (auth()->check() && ! request()->routeIs('login', 'register') && ! request()->is('supervisor*'))

@@ -1,0 +1,391 @@
+@extends('layouts.app')
+
+@section('title', __('ui.profile_title').' | '.__('ui.brand'))
+@section('main_class', 'min-h-screen w-full px-3 py-5 sm:px-6 sm:py-8')
+
+@section('content')
+    <div class="mx-auto w-full min-w-0 max-w-6xl space-y-5">
+        <a href="{{ route('home') }}" class="inline-flex rounded-lg text-sm font-semibold text-[#e3c96f] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d4b85c]">
+            {{ __('ui.brand') }}
+        </a>
+
+        @if (session('status'))
+            <p class="rounded-xl border border-emerald-700/60 bg-emerald-950/50 px-4 py-3 text-sm text-emerald-200" role="status">
+                {{ session('status') }}
+            </p>
+        @endif
+
+        <section class="overflow-hidden rounded-3xl border border-[#827847]/50 bg-[#101b2a] shadow-2xl shadow-black/30" aria-labelledby="profile-heading">
+            <div class="relative aspect-[2.7/1] min-h-36 overflow-hidden bg-gradient-to-l from-[#3c4652] via-[#263b48] to-[#78683d] sm:min-h-52">
+                <img id="cover-preview" src="{{ $user->cover_url ?? '' }}" data-original-src="{{ $user->cover_url ?? '' }}" alt="" class="{{ $user->cover_url ? 'block' : 'hidden' }} size-full object-cover" @if (! $user->cover_url) hidden @endif>
+                <div id="cover-placeholder" class="absolute inset-0 bg-gradient-to-br from-[#17283a] via-[#38505d] to-[#887544] {{ $user->cover_url ? 'hidden' : '' }}" @if ($user->cover_url) hidden @endif aria-hidden="true"></div>
+                <div class="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent p-3 sm:p-5">
+                    <form method="POST" action="{{ route('profile.cover.store') }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2" data-profile-image-form data-preview="#cover-preview" data-placeholder="#cover-placeholder" data-max-bytes="{{ config('souq.profile_image.cover_max_kb') * 1024 }}" data-max-mb="{{ config('souq.profile_image.cover_max_kb') / 1024 }}">
+                        @csrf
+                        <input id="cover-file" type="file" name="cover" accept="image/webp" class="peer sr-only" data-profile-file aria-invalid="{{ $errors->has('cover') ? 'true' : 'false' }}" @if ($errors->has('cover')) aria-describedby="cover-server-error" @endif>
+                        <label for="cover-file" class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#101b2a]/90 px-3 py-2 text-sm font-semibold text-white ring-1 ring-white/20 transition hover:bg-[#253448] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#d4b85c]">
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.5-2h4l1.5 2h2A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-9Z"/>
+                                <circle cx="12" cy="12.5" r="3.5"/>
+                            </svg>
+                            {{ __('ui.edit_cover') }}
+                        </label>
+                        <div class="hidden flex-wrap items-center gap-2" data-upload-actions>
+                            <button type="submit" class="rounded-xl bg-[#d4b85c] px-3 py-2 text-sm font-bold text-[#151a20] transition hover:bg-[#e1c96e] disabled:cursor-not-allowed disabled:opacity-50" data-upload-save>
+                                {{ __('ui.save_image') }}
+                            </button>
+                            <button type="button" class="rounded-xl border border-white/30 bg-[#101b2a]/90 px-3 py-2 text-sm font-semibold text-white hover:bg-[#253448]" data-upload-cancel>
+                                {{ __('ui.cancel') }}
+                            </button>
+                            <p class="w-full text-xs text-white" data-webp-rule>{{ __('ui.webp_only_rule') }}</p>
+                            <p class="hidden w-full text-xs text-red-200" role="alert" data-upload-error></p>
+                        </div>
+                        @error('cover')
+                            <p id="cover-server-error" class="w-full text-sm font-semibold text-red-200" role="alert">{{ $message }}</p>
+                        @enderror
+                    </form>
+                    @if ($user->cover_path)
+                        <form method="POST" action="{{ route('profile.cover.destroy') }}" class="mb-0">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="rounded-xl border border-white/30 bg-[#101b2a]/90 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-950/80">
+                                {{ __('ui.remove_cover') }}
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            </div>
+
+            <div class="px-4 pb-5 sm:px-8 sm:pb-7">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                    <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
+                        <div class="relative -mt-12 size-28 shrink-0 self-start rounded-full border-4 border-[#101b2a] bg-[#243447] shadow-lg sm:-mt-16 sm:size-36 sm:self-auto">
+                            <img id="avatar-preview" src="{{ $user->avatar_url ?? '' }}" data-original-src="{{ $user->avatar_url ?? '' }}" alt="{{ $user->name }}" class="{{ $user->avatar_url ? 'block' : 'hidden' }} size-full rounded-full object-cover" @if (! $user->avatar_url) hidden @endif>
+                            <div id="avatar-placeholder" class="absolute inset-0 grid place-items-center rounded-full bg-gradient-to-br from-[#d4b85c] to-[#806e36] text-4xl font-bold text-[#101b2a] {{ $user->avatar_url ? 'hidden' : '' }}" @if ($user->avatar_url) hidden @endif aria-hidden="true">
+                                {{ mb_substr($user->name, 0, 1) }}
+                            </div>
+                            <form method="POST" action="{{ route('profile.avatar.store') }}" enctype="multipart/form-data" class="absolute bottom-1 left-1" data-profile-image-form data-preview="#avatar-preview" data-placeholder="#avatar-placeholder" data-max-bytes="{{ config('souq.profile_image.avatar_max_kb') * 1024 }}" data-max-mb="{{ config('souq.profile_image.avatar_max_kb') / 1024 }}">
+                                @csrf
+                                <input id="avatar-file" type="file" name="avatar" accept="image/webp" class="peer sr-only" data-profile-file aria-invalid="{{ $errors->has('avatar') ? 'true' : 'false' }}" @if ($errors->has('avatar')) aria-describedby="avatar-server-error" @endif>
+                                <label for="avatar-file" class="inline-flex size-9 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-[#101b2a] text-white shadow-lg transition hover:bg-[#26394e] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#d4b85c]" aria-label="{{ __('ui.edit_avatar') }}">
+                                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.5-2h4l1.5 2h2A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-9Z"/>
+                                        <circle cx="12" cy="12.5" r="3.5"/>
+                                    </svg>
+                                </label>
+                                <div class="absolute start-0 top-11 z-10 hidden min-w-52 rounded-xl border border-[#334155] bg-[#101b2a] p-3 shadow-xl" data-upload-actions>
+                                    <div class="flex flex-wrap gap-2">
+                                        <button type="submit" class="rounded-lg bg-[#d4b85c] px-3 py-2 text-xs font-bold text-[#151a20] disabled:cursor-not-allowed disabled:opacity-50" data-upload-save>
+                                            {{ __('ui.save_image') }}
+                                        </button>
+                                        <button type="button" class="rounded-lg border border-[#475569] px-3 py-2 text-xs font-semibold text-white" data-upload-cancel>
+                                            {{ __('ui.cancel') }}
+                                        </button>
+                                    </div>
+                                    <p class="mt-2 text-xs text-slate-300" data-webp-rule>{{ __('ui.webp_only_rule') }}</p>
+                                    <p class="mt-1 hidden text-xs text-red-300" role="alert" data-upload-error></p>
+                                </div>
+                                @error('avatar')
+                                    <p id="avatar-server-error" class="absolute start-0 top-24 z-10 w-56 rounded-lg bg-[#101b2a] p-2 text-xs text-red-300" role="alert">{{ $message }}</p>
+                                @enderror
+                            </form>
+                            @if ($user->avatar_path)
+                                <form method="POST" action="{{ route('profile.avatar.destroy') }}" class="absolute left-1 top-1">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="inline-flex size-8 items-center justify-center rounded-full border border-white/30 bg-[#101b2a]/90 text-white transition hover:bg-red-950/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]" aria-label="{{ __('ui.remove_avatar') }}">
+                                        <span aria-hidden="true">×</span>
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+
+                        <div class="min-w-0 pb-1">
+                            <h1 id="profile-heading" class="break-words text-2xl font-bold text-white sm:text-3xl">{{ $user->name }}</h1>
+                            @if ($user->bio)
+                                <p class="mt-1 max-w-2xl break-words text-sm text-slate-300">{{ $user->bio }}</p>
+                            @endif
+                            <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-400">
+                                @if ($user->phone)
+                                    <span dir="ltr">{{ __('ui.profile_phone') }}: {{ $user->phone }}</span>
+                                @endif
+                                @if ($user->address)
+                                    <span>{{ __('ui.profile_address') }}: {{ $user->address }}</span>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                    <a href="#edit-info" class="inline-flex shrink-0 items-center justify-center rounded-xl border border-[#827847]/70 px-4 py-2.5 text-sm font-semibold text-[#e3c96f] transition hover:bg-[#d4b85c]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
+                        {{ __('ui.edit_profile') }}
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <nav class="flex flex-wrap gap-2 border-b border-[#334155] px-1" aria-label="{{ __('ui.profile_title') }}" data-profile-tabs>
+            <a href="#overview" class="rounded-t-xl border-b-2 border-transparent px-4 py-3 text-sm font-semibold text-slate-400 transition hover:text-white aria-[current=page]:border-[#d4b85c] aria-[current=page]:text-[#e3c96f]">
+                {{ __('ui.profile_overview') }}
+            </a>
+            <a href="#edit-info" class="rounded-t-xl border-b-2 border-transparent px-4 py-3 text-sm font-semibold text-slate-400 transition hover:text-white aria-[current=page]:border-[#d4b85c] aria-[current=page]:text-[#e3c96f]">
+                {{ __('ui.edit_info') }}
+            </a>
+            <a href="#change-password" class="rounded-t-xl border-b-2 border-transparent px-4 py-3 text-sm font-semibold text-slate-400 transition hover:text-white aria-[current=page]:border-[#d4b85c] aria-[current=page]:text-[#e3c96f]">
+                {{ __('ui.change_password') }}
+            </a>
+        </nav>
+
+        <section id="overview" class="rounded-3xl border border-[#827847]/40 bg-[#101b2a] p-5 shadow-xl shadow-black/20 sm:p-8" data-profile-panel="overview" aria-labelledby="overview-heading">
+            <h2 id="overview-heading" class="text-xl font-bold text-white">{{ __('ui.profile_overview') }}</h2>
+            <dl class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                @foreach ([
+                    __('ui.profile_name') => $user->name,
+                    __('ui.profile_email') => $user->email,
+                    __('ui.profile_phone') => $user->phone,
+                    __('ui.profile_whatsapp') => $user->whatsapp_number,
+                    __('ui.profile_address') => $user->address,
+                    __('ui.profile_bio') => $user->bio,
+                ] as $label => $value)
+                    <div class="min-w-0 rounded-2xl border border-[#334155] bg-[#0d1725] p-4">
+                        <dt class="text-xs font-semibold text-slate-400">{{ $label }}</dt>
+                        <dd class="mt-1 break-words text-sm text-slate-100">{{ filled($value) ? $value : __('ui.no_profile_value') }}</dd>
+                    </div>
+                @endforeach
+            </dl>
+        </section>
+
+        <section id="edit-info" class="rounded-3xl border border-[#827847]/40 bg-[#101b2a] p-5 shadow-xl shadow-black/20 sm:p-8" data-profile-panel="edit-info" @if ($errors->hasAny(['name', 'email', 'email_current_password', 'phone', 'whatsapp_number', 'whatsapp_same_as_phone', 'address', 'bio'])) data-has-errors @endif aria-labelledby="edit-info-heading">
+            <h2 id="edit-info-heading" class="text-xl font-bold text-white">{{ __('ui.edit_info') }}</h2>
+            <form method="POST" action="{{ route('profile.update') }}" class="mt-5 space-y-5">
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="profile_tab" value="edit-info">
+
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div class="min-w-0">
+                        <label for="profile-name" class="mb-2 block text-sm font-semibold text-slate-200">{{ __('ui.profile_name') }}</label>
+                        <input id="profile-name" name="name" value="{{ old('name', $user->name) }}" required maxlength="255" autocomplete="name" @class(['field-control min-w-0 w-full rounded-xl px-4 py-3', 'border-red-400' => $errors->has('name')]) aria-invalid="{{ $errors->has('name') ? 'true' : 'false' }}" @if ($errors->has('name')) aria-describedby="profile-name-error" @endif>
+                        @error('name')<p id="profile-name-error" class="mt-2 text-sm text-red-300" role="alert">{{ $message }}</p>@enderror
+                    </div>
+                    <div class="min-w-0">
+                        <label for="profile-email" class="mb-2 block text-sm font-semibold text-slate-200">{{ __('ui.profile_email') }}</label>
+                        <input id="profile-email" name="email" type="email" dir="ltr" value="{{ old('email', $user->email) }}" required maxlength="255" autocomplete="email" @class(['field-control min-w-0 w-full rounded-xl px-4 py-3', 'border-red-400' => $errors->has('email')]) aria-invalid="{{ $errors->has('email') ? 'true' : 'false' }}" @if ($errors->has('email')) aria-describedby="profile-email-error" @endif>
+                        @error('email')<p id="profile-email-error" class="mt-2 text-sm text-red-300" role="alert">{{ $message }}</p>@enderror
+                    </div>
+                </div>
+
+                <div>
+                    <label for="profile-email-current-password" class="mb-2 block text-sm font-semibold text-slate-200">{{ __('ui.current_password') }}</label>
+                    <input id="profile-email-current-password" name="email_current_password" type="password" autocomplete="current-password" class="field-control min-w-0 w-full rounded-xl px-4 py-3" aria-invalid="{{ $errors->has('email_current_password') ? 'true' : 'false' }}" @if ($errors->has('email_current_password')) aria-describedby="profile-email-current-password-error" @endif>
+                    @error('email_current_password')<p id="profile-email-current-password-error" class="mt-2 text-sm text-red-300" role="alert">{{ $message }}</p>@enderror
+                </div>
+
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div>
+                        <label for="profile-phone" class="mb-2 block text-sm font-semibold text-slate-200">{{ __('ui.profile_phone') }}</label>
+                        <div dir="ltr" class="flex overflow-hidden rounded-xl">
+                            <span class="inline-flex shrink-0 items-center gap-2 border border-r-0 border-[#334155] bg-[#172335] px-3 text-sm text-slate-300" aria-label="{{ __('ui.country_name') }}">
+                                <span aria-hidden="true">🇪🇬</span>
+                                <span>{{ __('ui.country_prefix') }}</span>
+                            </span>
+                            <input id="profile-phone" name="phone" type="tel" dir="ltr" inputmode="tel" value="{{ old('phone', $user->phone) }}" required autocomplete="tel" placeholder="01012345678" @class(['field-control min-w-0 flex-1 rounded-none rounded-r-xl px-4 py-3', 'border-red-400' => $errors->has('phone')]) aria-invalid="{{ $errors->has('phone') ? 'true' : 'false' }}" @if ($errors->has('phone')) aria-describedby="profile-phone-error" @endif>
+                        </div>
+                        @error('phone')<p id="profile-phone-error" class="mt-2 text-sm text-red-300" role="alert">{{ $message }}</p>@enderror
+                    </div>
+                    <div data-profile-whatsapp-field>
+                        <label for="profile-whatsapp" class="mb-2 block text-sm font-semibold text-slate-200">{{ __('ui.profile_whatsapp') }}</label>
+                        <div dir="ltr" class="flex overflow-hidden rounded-xl">
+                            <span class="inline-flex shrink-0 items-center gap-2 border border-r-0 border-[#334155] bg-[#172335] px-3 text-sm text-slate-300" aria-label="{{ __('ui.country_name') }}">
+                                <span aria-hidden="true">🇪🇬</span>
+                                <span>{{ __('ui.country_prefix') }}</span>
+                            </span>
+                            <input id="profile-whatsapp" name="whatsapp_number" type="tel" dir="ltr" inputmode="tel" value="{{ old('whatsapp_number', $user->whatsapp_number) }}" autocomplete="tel" placeholder="01012345678" @class(['field-control min-w-0 flex-1 rounded-none rounded-r-xl px-4 py-3', 'border-red-400' => $errors->has('whatsapp_number')]) aria-invalid="{{ $errors->has('whatsapp_number') ? 'true' : 'false' }}" @if ($errors->has('whatsapp_number')) aria-describedby="profile-whatsapp-error" @endif>
+                        </div>
+                        @error('whatsapp_number')<p id="profile-whatsapp-error" class="mt-2 text-sm text-red-300" role="alert">{{ $message }}</p>@enderror
+                    </div>
+                </div>
+
+                <div>
+                    <input type="hidden" name="whatsapp_same_as_phone" value="0">
+                    <label for="profile-same-phone" class="flex cursor-pointer items-center gap-3 text-sm font-medium text-slate-200">
+                        <input id="profile-same-phone" name="whatsapp_same_as_phone" type="checkbox" value="1" @checked(old('whatsapp_same_as_phone', $user->phone === $user->whatsapp_number)) class="size-4 rounded border-slate-500 bg-[#0b1422] accent-[#d4b85c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
+                        {{ __('ui.same_as_phone') }}
+                    </label>
+                </div>
+
+                <div>
+                    <label for="profile-address" class="mb-2 block text-sm font-semibold text-slate-200">{{ __('ui.profile_address') }}</label>
+                    <textarea id="profile-address" name="address" rows="3" maxlength="500" autocomplete="street-address" @class(['field-control min-w-0 w-full rounded-xl px-4 py-3', 'border-red-400' => $errors->has('address')]) aria-invalid="{{ $errors->has('address') ? 'true' : 'false' }}" @if ($errors->has('address')) aria-describedby="profile-address-error" @endif>{{ old('address', $user->address) }}</textarea>
+                    @error('address')<p id="profile-address-error" class="mt-2 text-sm text-red-300" role="alert">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label for="profile-bio" class="mb-2 block text-sm font-semibold text-slate-200">{{ __('ui.profile_bio') }}</label>
+                    <textarea id="profile-bio" name="bio" rows="3" maxlength="160" @class(['field-control min-w-0 w-full rounded-xl px-4 py-3', 'border-red-400' => $errors->has('bio')]) aria-invalid="{{ $errors->has('bio') ? 'true' : 'false' }}" @if ($errors->has('bio')) aria-describedby="profile-bio-error" @endif>{{ old('bio', $user->bio) }}</textarea>
+                    @error('bio')<p id="profile-bio-error" class="mt-2 text-sm text-red-300" role="alert">{{ $message }}</p>@enderror
+                </div>
+
+                <button type="submit" class="w-full rounded-xl bg-[#d4b85c] px-5 py-3 font-bold text-[#151a20] transition hover:bg-[#e1c96e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2d779] sm:w-auto">
+                    {{ __('ui.edit_profile') }}
+                </button>
+            </form>
+        </section>
+
+        <section id="change-password" class="rounded-3xl border border-[#827847]/40 bg-[#101b2a] p-5 shadow-xl shadow-black/20 sm:p-8" data-profile-panel="change-password" @if ($errors->hasAny(['current_password', 'password'])) data-has-errors @endif aria-labelledby="change-password-heading">
+            <h2 id="change-password-heading" class="text-xl font-bold text-white">{{ __('ui.change_password') }}</h2>
+            <form method="POST" action="{{ route('profile.password.update') }}" class="mt-5 space-y-5">
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="profile_tab" value="change-password">
+
+                <div>
+                    <label for="password-current" class="mb-2 block text-sm font-semibold text-slate-200">{{ __('ui.current_password') }}</label>
+                    <input id="password-current" name="current_password" type="password" required autocomplete="current-password" @class(['field-control min-w-0 w-full rounded-xl px-4 py-3', 'border-red-400' => $errors->has('current_password')]) aria-invalid="{{ $errors->has('current_password') ? 'true' : 'false' }}" @if ($errors->has('current_password')) aria-describedby="password-current-error" @endif>
+                    @error('current_password')<p id="password-current-error" class="mt-2 text-sm text-red-300" role="alert">{{ $message }}</p>@enderror
+                </div>
+
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div>
+                        <label for="password-new" class="mb-2 block text-sm font-semibold text-slate-200">{{ __('ui.new_password') }}</label>
+                        <input id="password-new" name="password" type="password" required autocomplete="new-password" @class(['field-control min-w-0 w-full rounded-xl px-4 py-3', 'border-red-400' => $errors->has('password')]) aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}" @if ($errors->has('password')) aria-describedby="password-new-error" @endif>
+                        @error('password')<p id="password-new-error" class="mt-2 text-sm text-red-300" role="alert">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label for="password-confirmation" class="mb-2 block text-sm font-semibold text-slate-200">{{ __('ui.new_password_confirmation') }}</label>
+                        <input id="password-confirmation" name="password_confirmation" type="password" required autocomplete="new-password" class="field-control min-w-0 w-full rounded-xl px-4 py-3" aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}">
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full rounded-xl bg-[#d4b85c] px-5 py-3 font-bold text-[#151a20] transition hover:bg-[#e1c96e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2d779] sm:w-auto">
+                    {{ __('ui.change_password') }}
+                </button>
+            </form>
+        </section>
+    </div>
+
+    <script>
+        (() => {
+            const tabs = [...document.querySelectorAll('[data-profile-tabs] a')];
+            const panels = [...document.querySelectorAll('[data-profile-panel]')];
+            const validPanels = new Set(panels.map((panel) => panel.dataset.profilePanel));
+
+            const activatePanel = (name) => {
+                const activeName = validPanels.has(name) ? name : 'overview';
+
+                panels.forEach((panel) => {
+                    panel.hidden = panel.dataset.profilePanel !== activeName;
+                });
+                tabs.forEach((tab) => {
+                    if (tab.hash === `#${activeName}`) {
+                        tab.setAttribute('aria-current', 'page');
+                    } else {
+                        tab.removeAttribute('aria-current');
+                    }
+                });
+            };
+
+            const activateFromLocation = () => {
+                const oldPanel = @json(old('profile_tab'));
+                const preferredPanel = validPanels.has(oldPanel)
+                    ? oldPanel
+                    : panels.find((panel) => panel.hasAttribute('data-has-errors'))?.dataset.profilePanel;
+                const name = location.hash.slice(1) || preferredPanel || 'overview';
+
+                activatePanel(name);
+            };
+
+            window.addEventListener('hashchange', activateFromLocation);
+            activateFromLocation();
+
+            const sameAsPhone = document.querySelector('#profile-same-phone');
+            const whatsappField = document.querySelector('[data-profile-whatsapp-field]');
+            const whatsappInput = document.querySelector('#profile-whatsapp');
+            const syncWhatsappField = () => {
+                whatsappField.hidden = sameAsPhone.checked;
+                whatsappInput.required = !sameAsPhone.checked;
+            };
+
+            sameAsPhone.addEventListener('change', syncWhatsappField);
+            syncWhatsappField();
+
+            document.querySelectorAll('[data-profile-image-form]').forEach((form) => {
+                const input = form.querySelector('[data-profile-file]');
+                const actions = form.querySelector('[data-upload-actions]');
+                const saveButton = form.querySelector('[data-upload-save]');
+                const cancelButton = form.querySelector('[data-upload-cancel]');
+                const errorMessage = form.querySelector('[data-upload-error]');
+                const preview = document.querySelector(form.dataset.preview);
+                const placeholder = document.querySelector(form.dataset.placeholder);
+                let previewUrl = null;
+
+                const restorePreview = () => {
+                    if (previewUrl) {
+                        URL.revokeObjectURL(previewUrl);
+                        previewUrl = null;
+                    }
+
+                    const originalUrl = preview.dataset.originalSrc;
+                    preview.src = originalUrl || '';
+                    preview.hidden = !originalUrl;
+                    preview.classList.toggle('hidden', !originalUrl);
+                    placeholder.hidden = Boolean(originalUrl);
+                    placeholder.classList.toggle('hidden', Boolean(originalUrl));
+                };
+
+                input.addEventListener('change', () => {
+                    const file = input.files?.[0];
+
+                    actions.classList.toggle('hidden', !file);
+                    errorMessage.classList.add('hidden');
+                    errorMessage.textContent = '';
+
+                    if (!file) {
+                        saveButton.disabled = false;
+                        restorePreview();
+
+                        return;
+                    }
+
+                    const isAllowed = file.type === 'image/webp' && file.size <= Number(form.dataset.maxBytes);
+                    saveButton.disabled = !isAllowed;
+
+                    if (!isAllowed) {
+                        errorMessage.textContent = @json(__('ui.webp_client_error', ['size' => '__SIZE__'])).replace('__SIZE__', form.dataset.maxMb);
+                        errorMessage.classList.remove('hidden');
+                        restorePreview();
+
+                        return;
+                    }
+
+                    if (previewUrl) {
+                        URL.revokeObjectURL(previewUrl);
+                    }
+                    previewUrl = URL.createObjectURL(file);
+                    preview.src = previewUrl;
+                    preview.hidden = false;
+                    preview.classList.remove('hidden');
+                    placeholder.hidden = true;
+                    placeholder.classList.add('hidden');
+                });
+
+                cancelButton.addEventListener('click', () => {
+                    input.value = '';
+                    actions.classList.add('hidden');
+                    saveButton.disabled = false;
+                    errorMessage.classList.add('hidden');
+                    errorMessage.textContent = '';
+                    restorePreview();
+                });
+
+                form.addEventListener('submit', (event) => {
+                    const file = input.files?.[0];
+
+                    if (!file || file.type !== 'image/webp' || file.size > Number(form.dataset.maxBytes)) {
+                        event.preventDefault();
+                        errorMessage.textContent = @json(__('ui.webp_client_error', ['size' => '__SIZE__'])).replace('__SIZE__', form.dataset.maxMb);
+                        errorMessage.classList.remove('hidden');
+                    }
+                });
+            });
+        })();
+    </script>
+@endsection
