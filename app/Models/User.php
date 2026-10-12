@@ -9,13 +9,15 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'email', 'phone', 'whatsapp_number', 'address', 'password'])]
+#[Fillable(['name', 'email', 'phone', 'whatsapp_number', 'address', 'bio', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -36,6 +38,24 @@ class User extends Authenticatable implements FilamentUser
             'blocked_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::get(
+            fn (): ?string => filled($this->avatar_path)
+                ? Storage::disk('public')->url($this->avatar_path)
+                : null,
+        );
+    }
+
+    protected function coverUrl(): Attribute
+    {
+        return Attribute::get(
+            fn (): ?string => filled($this->cover_path)
+                ? Storage::disk('public')->url($this->cover_path)
+                : null,
+        );
     }
 
     public function canAccessPanel(Panel $panel): bool

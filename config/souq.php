@@ -9,4 +9,14 @@ return [
         'online_user_minutes' => 5,
     ],
     'presence_heartbeat_seconds' => 45,
+    'profile_image' => [
+        'avatar_max_kb' => 2048,
+        'cover_max_kb' => 4096,
+        'avatar_min_px' => 200,
+        'cover_min_width_px' => 800,
+        'max_dimension_px' => 4000,
+        'avatar_output_px' => 400,
+        'cover_output_width_px' => 1600,
+        'cover_output_height_px' => 600,
+    ],
 ];
