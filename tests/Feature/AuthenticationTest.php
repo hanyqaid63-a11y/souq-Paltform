@@ -26,6 +26,18 @@ class AuthenticationTest extends TestCase
         ]);
     }
 
+    public function test_registration_does_not_accept_the_admin_flag(): void
+    {
+        $this->post(route('register'), $this->validRegistrationData([
+            'is_admin' => true,
+        ]))->assertRedirect(route('home'));
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'new@example.com',
+            'is_admin' => false,
+        ]);
+    }
+
     public function test_guest_authentication_pages_render_in_arabic_rtl(): void
     {
         $this->get(route('home'))->assertOk()->assertSee(route('register'));
