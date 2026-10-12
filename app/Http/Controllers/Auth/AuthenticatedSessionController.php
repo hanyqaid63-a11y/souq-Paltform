@@ -21,12 +21,22 @@ class AuthenticatedSessionController extends Controller
 
     public function store(LoginRequest $request, AccessLogger $accessLogger): RedirectResponse
     {
-        if (! Auth::attempt($request->safe()->only(['email', 'password']), $request->boolean('remember'))) {
+        $credentials = $request->safe()->only(['email', 'password']);
+        $user = Auth::getProvider()->retrieveByCredentials($credentials);
+
+        if (! $user instanceof User || ! Auth::getProvider()->validateCredentials($user, $credentials)) {
             return back()
                 ->withErrors(['email' => __('auth.failed')])
                 ->onlyInput('email');
         }
 
+        if ($user->isBlocked()) {
+            return back()
+                ->withErrors(['email' => __('ui.account_suspended')])
+                ->onlyInput('email');
+        }
+
+        Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
         DB::table('users')
             ->where('id', Auth::id())
