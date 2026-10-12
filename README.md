@@ -94,6 +94,12 @@ The application does **not** collect MAC addresses or hardware serial numbers. I
 
 The parser is `matomo/device-detector` (currently 6.5.2). IP addresses are taken from Laravel's `$request->ip()`; if the application is behind a reverse proxy, configure Laravel's trusted proxies for the actual proxy setup rather than reading forwarding headers directly. The `user_access_logs` foreign key cascades when its user account is deleted. Retention is configured by `souq.access_log_retention_days` in `config/souq.php` (180 days by default); pruning is available but is not automatically scheduled or run.
 
+### Account blocking
+
+Supervisors can block and unblock regular accounts from the Users table or a user's detail page. Blocking requires a reason, records the administrator and event in moderation history, and rotates the remember-me token. Unblocking clears the active block fields and records an optional reason. Administrator accounts cannot be blocked, and the server-side action rechecks authorization regardless of what the panel UI displays.
+
+A blocked account cannot sign in with valid credentials. If already signed in, it is signed out on its next web request and redirected to login with an Arabic suspension message. Incorrect credentials continue to receive the generic login error. IP/device access information is visible as evidence for supervisors only; it never triggers automatic account blocks, IP bans, or device bans.
+
 ## Technology
 
 - PHP 8.3 or newer.
@@ -155,7 +161,7 @@ Inspect registered routes, including the supervisor panel:
 php artisan route:list
 ```
 
-The feature tests cover public registration and authentication, access-log capture and privacy boundaries, Arabic/RTL and English/LTR localization, supervisor authorization, dashboard statistics, last-seen throttling, user editing and deletion protections, and administrator password changes.
+The feature tests cover public registration and authentication, access-log capture and privacy boundaries, manual account blocking and unblocking, Arabic/RTL and English/LTR localization, supervisor authorization, dashboard statistics, last-seen throttling, user editing and deletion protections, and administrator password changes.
 
 ## Project structure
 
