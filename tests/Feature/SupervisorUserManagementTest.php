@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
+use App\Models\UserAccessLog;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -84,6 +86,120 @@ class SupervisorUserManagementTest extends TestCase
             ->assertDontSee('last_seen_at', false)
             ->assertDontSee($user->getAuthPassword(), false)
             ->assertDontSee($user->getRememberToken(), false);
+    }
+
+    public function test_administrator_can_view_access_details_and_linked_matching_accounts(): void
+    {
+        $administrator = $this->createAdmin();
+        $user = User::factory()->create(['name' => 'Account With History']);
+        $matchingUser = User::factory()->create([
+            'name' => "Matching <script>alert('x')</script>",
+        ]);
+        UserAccessLog::query()->create([
+            'user_id' => $user->id,
+            'event' => 'register',
+            'ip_address' => '203.0.113.31',
+            'browser' => 'Chrome',
+            'browser_version' => '120.0',
+            'os' => 'Windows',
+            'device_type' => 'desktop',
+            'screen' => '1920x1080',
+            'timezone' => 'Africa/Cairo',
+            'language' => 'ar-EG',
+            'device_hash' => str_repeat('a', 64),
+            'user_agent' => 'Mozilla/5.0 secret not shown',
+            'created_at' => now()->subDay(),
+        ]);
+        UserAccessLog::query()->create([
+            'user_id' => $user->id,
+            'event' => 'login',
+            'ip_address' => '203.0.113.32',
+            'browser' => 'Firefox',
+            'os' => 'Linux',
+            'device_type' => 'desktop',
+            'screen' => '1366x768',
+            'timezone' => 'Africa/Cairo',
+            'language' => 'en-US',
+            'device_hash' => str_repeat('b', 64),
+            'created_at' => now(),
+        ]);
+        UserAccessLog::query()->create([
+            'user_id' => $matchingUser->id,
+            'event' => 'login',
+            'ip_address' => '203.0.113.31',
+            'device_hash' => str_repeat('a', 64),
+            'created_at' => now(),
+        ]);
+
+        $url = UserResource::getUrl('view', ['record' => $matchingUser]);
+        $this->actingAs($administrator)
+            ->get("/supervisor/users/{$user->id}")
+            ->assertOk()
+            ->assertSee('Network &amp; device', false)
+            ->assertSee('Registration')
+            ->assertSee('Latest login')
+            ->assertSee('203.0.113.31')
+            ->assertSee('Firefox')
+            ->assertSee('1920x1080')
+            ->assertSee('Africa/Cairo')
+            ->assertSee('ar-EG')
+            ->assertSee('Last 20 access events')
+            ->assertSee('Other accounts on the same IP')
+            ->assertSee('Other accounts on the same device')
+            ->assertSee('&lt;script&gt;', false)
+            ->assertDontSee("<script>alert('x')</script>", false)
+            ->assertDontSee('Mozilla/5.0 secret not shown')
+            ->assertDontSee(str_repeat('a', 64))
+            ->assertSee((string) $matchingUser->id)
+            ->assertSee($url);
+    }
+
+    public function test_access_account_lists_are_limited_to_twenty_and_exclude_the_viewed_account(): void
+    {
+        $administrator = $this->createAdmin();
+        $user = User::factory()->create(['name' => 'Viewed Account']);
+        $sharedIp = '203.0.113.41';
+        $sharedDeviceHash = str_repeat('c', 64);
+        UserAccessLog::query()->create([
+            'user_id' => $user->id,
+            'event' => 'register',
+            'ip_address' => $sharedIp,
+            'device_hash' => $sharedDeviceHash,
+            'created_at' => now(),
+        ]);
+
+        for ($index = 0; $index < 21; $index++) {
+            $matchingUser = User::factory()->create([
+                'name' => sprintf('Shared Account %02d', $index),
+            ]);
+            UserAccessLog::query()->create([
+                'user_id' => $matchingUser->id,
+                'event' => 'login',
+                'ip_address' => $sharedIp,
+                'device_hash' => $sharedDeviceHash,
+                'created_at' => now(),
+            ]);
+        }
+
+        $this->actingAs($administrator)
+            ->get("/supervisor/users/{$user->id}")
+            ->assertOk()
+            ->assertSee('21')
+            ->assertSee('Shared Account 00')
+            ->assertSee('Shared Account 19')
+            ->assertDontSee('Shared Account 20');
+    }
+
+    public function test_account_without_access_logs_renders_the_empty_state(): void
+    {
+        $administrator = $this->createAdmin();
+        $user = User::factory()->create();
+
+        $this->actingAs($administrator)
+            ->get("/supervisor/users/{$user->id}")
+            ->assertOk()
+            ->assertSee('Network &amp; device', false)
+            ->assertSee('No data recorded');
     }
 
     public function test_administrator_can_edit_contact_details_and_phone_values_are_normalized(): void
