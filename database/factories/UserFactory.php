@@ -27,6 +27,7 @@ class UserFactory extends Factory
         return [
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
+            'is_admin' => false,
             'phone' => fake()->unique()->numerify('010########'),
             'whatsapp_number' => fake()->numerify('010########'),
             'address' => fake()->optional()->address(),
