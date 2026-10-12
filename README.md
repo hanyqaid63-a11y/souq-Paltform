@@ -1,76 +1,173 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Souq Platform
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Souq Platform is an Arabic-first Laravel web application. Its current scope is public registration and login, a simple authenticated home page, and a supervisor-only Filament panel for market account statistics and user account management.
 
-## About Laravel
+The public site is Arabic and right-to-left (RTL). The supervisor panel is English and left-to-right (LTR). Regular users can register and sign in to the public site; only accounts explicitly marked as administrators can access the supervisor panel.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Current features
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### Public website and authentication
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| URL | Method | Purpose |
+| --- | --- | --- |
+| `/` | GET | Placeholder home page. Signed-in users see a personalized welcome and logout control; guests see login and registration links. |
+| `/register` | GET, POST | Display and submit the Arabic account registration form. |
+| `/login` | GET, POST | Display and submit the Arabic login form. |
+| `/logout` | POST | End the signed-in session. Requires authentication. |
 
-## Registration and phone numbers
+Registration asks for:
 
-Registration collects a name, email address, Egyptian mobile phone number, WhatsApp number (or an option to reuse the phone number), an optional address, and a password with confirmation. Phone and WhatsApp numbers are normalized to an 11-digit Egyptian mobile number beginning with `01`; Arabic-Indic and Persian digits, country-code prefixes, and common spacing or dash formats are supported. Existing accounts retain nullable contact fields until their details can be added.
+- **Name**: required, up to 255 characters.
+- **Email**: required, valid, and unique; used to sign in.
+- **Phone**: required and unique; entered as an Egyptian mobile number.
+- **WhatsApp number**: required unless the user selects the option to reuse their phone number. When selected, the server copies the normalized phone number into this field.
+- **Address**: optional, up to 500 characters.
+- **Password and confirmation**: required and validated with Laravel's configured password defaults.
 
-## Supervisor dashboard
+Phone and WhatsApp values are normalized in `App\Support\EgyptianMobileNumber` before validation and storage. Normalization trims whitespace, removes spaces, dashes, and parentheses, converts Arabic-Indic and Persian numerals to Western digits, handles a leading `+20`, `0020`, or `20`, and accepts the number with or without its leading zero. The stored canonical format is 11 digits matching `01[0125]` followed by 8 digits, such as `01012345678`.
 
-Grant an existing account supervisor access explicitly:
+Registration signs in the new account. Login accepts email and password, supports **Remember me**, regenerates the session on success, and returns a generic error for invalid credentials. Login attempts are limited to five per minute for each email/IP combination; registration submissions are also throttled.
 
-```php
-User::where('email', '...')->update(['is_admin' => true]);
-```
+### Supervisor panel
 
-The `/supervisor` dashboard shows non-admin account totals, accounts created today (from midnight in Africa/Cairo) and within the last 7 and 30 days, users seen in the last 7 days, and users seen in the last 5 minutes. The date and activity windows are configurable in `config/souq.php`.
+The existing Filament panel is available at **`/supervisor`** (login page: **`/supervisor/login`**). It is restricted to users whose `is_admin` flag is true. Public registration does not accept this flag, and it is not mass assignable through the `User` model.
 
-## Supervisor user management
-
-Administrators can use **Users** in the `/supervisor` navigation to search and filter existing accounts, view account details, edit contact information and administrator status, optionally set a new password with confirmation, or delete another account after confirmation. Leave the new password fields blank to preserve the current password. Account creation and viewing stored passwords are not available there. Administrators cannot change their own administrator status, delete their own account, or remove the final administrator.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+To grant an existing account administrator access, use Tinker:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan tinker
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Then run:
 
-## Contributing
+```php
+DB::table('users')
+    ->where('email', 'admin@example.com')
+    ->update(['is_admin' => true]);
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Run this only for the intended account. Confirm the email matched the account you want before granting access. New accounts are regular users by default.
 
-## Code of Conduct
+The dashboard's **Market activity** widget shows counts only and excludes administrators:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+1. Total accounts.
+2. New accounts created today, starting at midnight in `Africa/Cairo`.
+3. New accounts in the configured recent 7-day window.
+4. New accounts in the configured recent 30-day window.
+5. Accounts active within the configured recent 7-day window.
+6. Accounts online within the configured recent 5-minute window.
 
-## Security Vulnerabilities
+The time windows can be changed in `config/souq.php`. The widget refreshes every 30 seconds and calculates the figures with aggregate database queries; it does not display account names or contact details.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### User account management
 
-## License
+The **Users** navigation item at `/supervisor/users` gives administrators a paginated, searchable, and filterable list of existing accounts. Administrators can view an account and edit its name, email, phone, WhatsApp number, address, and administrator status.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+The edit form includes optional **New password** and **Confirm new password** fields. Leave both blank to keep the current password; the stored hash is never shown or prefilled. A new password must meet Laravel's configured password defaults and match its confirmation.
+
+Administrators can delete another account after confirming the action. They cannot delete their own account, change their own administrator status, or demote/delete the final administrator. Deletions use the database's existing constraints; related data is not forcibly removed.
+
+Account creation through the supervisor panel is intentionally unavailable. Public registration remains the way to create accounts.
+
+### Account data and activity tracking
+
+The `users` table contains:
+
+| Field | Purpose |
+| --- | --- |
+| `id` | Account identifier. |
+| `name`, `email`, `password` | Core account and login data. Email is unique; passwords are stored hashed. |
+| `phone` | Optional in the database for compatibility with pre-existing accounts; unique when present. New registrations require it. |
+| `whatsapp_number` | Optional in the database for compatibility; new registrations require it unless it reuses the phone number. |
+| `address` | Optional address, up to 500 characters. |
+| `is_admin` | Indexed boolean used for supervisor-panel access. Defaults to `false`. |
+| `last_seen_at` | Nullable, indexed timestamp used by the activity dashboard. |
+| `created_at`, `updated_at` | Laravel timestamps. |
+
+Authenticated web requests update `last_seen_at` only when it is empty or older than 60 seconds. The update is performed through the query builder and does not alter `updated_at`. Successful login also records activity immediately.
+
+## Technology
+
+- PHP 8.3 or newer.
+- Laravel 13.
+- Filament 5 for the supervisor panel.
+- MySQL for the application database in the current project setup. PHPUnit tests use an in-memory SQLite database.
+- Vite, Tailwind CSS 4, and locally bundled Cairo fonts for the public UI.
+
+## Local development
+
+Install PHP dependencies and JavaScript dependencies:
+
+```bash
+composer install
+npm install
+```
+
+Configure the local application environment and database connection in your own `.env` file. Do not commit `.env` or share its secrets. Apply pending migrations to the configured database:
+
+```bash
+php artisan migrate
+```
+
+Build frontend assets for production:
+
+```bash
+npm run build
+```
+
+For local development, run the Laravel application and Vite in separate terminals:
+
+```bash
+php artisan serve
+```
+
+```bash
+npm run dev
+```
+
+The Laravel server normally serves the public site at `http://127.0.0.1:8000`; the supervisor panel is at `http://127.0.0.1:8000/supervisor`.
+
+## Tests and useful commands
+
+Run the full test suite:
+
+```bash
+php artisan test
+```
+
+Build the frontend:
+
+```bash
+npm run build
+```
+
+Inspect registered routes, including the supervisor panel:
+
+```bash
+php artisan route:list
+```
+
+The feature tests cover public registration and authentication, Arabic/RTL and English/LTR localization, supervisor authorization, dashboard statistics, last-seen throttling, user editing and deletion protections, and administrator password changes.
+
+## Project structure
+
+| Location | Contents |
+| --- | --- |
+| `app/Http/Controllers/Auth/` | Public registration, login, and logout actions. |
+| `app/Http/Requests/Auth/` | Authentication and registration validation. |
+| `app/Support/EgyptianMobileNumber.php` | Egyptian phone normalization and validation pattern. |
+| `app/Http/Middleware/` | Last-seen tracking and panel-only locale handling. |
+| `app/Models/User.php` | User model, password handling, protected fields, and Filament panel access check. |
+| `app/Policies/UserPolicy.php` | Authorization for viewing, editing, and deleting accounts. |
+| `app/Providers/Filament/SupervisorPanelProvider.php` | Existing supervisor panel configuration. |
+| `app/Filament/Widgets/UserStatsOverview.php` | Aggregate market activity dashboard widget. |
+| `app/Filament/Resources/Users/` | Supervisor account list, details, edit form, table, and actions. |
+| `resources/views/` | Arabic/RTL public pages and layout. |
+| `resources/css/`, `resources/js/` | Vite frontend entry points and styles. |
+| `database/migrations/` | Core and additive database schema migrations. |
+| `database/factories/` | Test and development user factory. |
+| `tests/Feature/` | Authentication, supervisor, activity, and account-management feature tests. |
+
+## Scope
+
+The current application intentionally provides a placeholder home page and account administration rather than a marketplace feed. Posts, listings, messaging, additional roles or permissions, approval workflows, and social login are not currently implemented.
