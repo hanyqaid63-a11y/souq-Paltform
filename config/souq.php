@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'access_log_retention_days' => 180,
     'stats' => [
         'new_accounts_7_days' => 7,
         'new_accounts_30_days' => 30,
