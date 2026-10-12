@@ -306,7 +306,8 @@ class AccountBlockingTest extends TestCase
             ->assertSee('Blocked')
             ->assertSee('Policy violation')
             ->assertSee('Moderator')
-            ->assertSee('Moderation history (last 20)');
+            ->assertSee('Moderation history')
+            ->assertSee('Recent events');
     }
 
     /**
