@@ -16,3 +16,7 @@ Route::middleware('guest')->group(function (): void {
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
+
+Route::post('/presence/ping', fn () => response()->noContent())
+    ->middleware(['auth', 'throttle:presence'])
+    ->name('presence.ping');

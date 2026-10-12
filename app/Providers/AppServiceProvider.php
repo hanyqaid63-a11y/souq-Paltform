@@ -34,5 +34,8 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(5)->by($email.'|'.$request->ip());
         });
+
+        RateLimiter::for('presence', fn (Request $request): Limit => Limit::perMinute(4)
+            ->by('presence|'.$request->user()?->getAuthIdentifier()));
     }
 }
