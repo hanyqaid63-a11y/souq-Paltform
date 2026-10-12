@@ -29,6 +29,11 @@ class UserInfolist
                                     ->label('Name'),
                                 TextEntry::make('email')
                                     ->label('Email'),
+                                TextEntry::make('presence')
+                                    ->label('Presence')
+                                    ->state(fn (User $record): string => $record->isOnline() ? 'Online' : 'Offline')
+                                    ->badge()
+                                    ->color(fn (string $state): string => $state === 'Online' ? 'success' : 'gray'),
                                 IconEntry::make('is_admin')
                                     ->label('Administrator')
                                     ->boolean(),
@@ -58,7 +63,7 @@ class UserInfolist
                         TextEntry::make('last_seen_at')
                             ->label('Last seen')
                             ->dateTime('M j, Y H:i', 'Africa/Cairo')
-                            ->placeholder('-'),
+                            ->placeholder('Never'),
                     ])
                     ->columns(2),
                 Section::make('Moderation')

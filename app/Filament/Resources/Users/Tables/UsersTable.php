@@ -39,9 +39,10 @@ class UsersTable
                     ->toggleable(),
                 TextColumn::make('last_seen_at')
                     ->label('Last seen')
-                    ->dateTime()
+                    ->since('Africa/Cairo')
+                    ->dateTimeTooltip('M j, Y H:i', 'Africa/Cairo')
                     ->sortable()
-                    ->placeholder('-')
+                    ->placeholder('Never')
                     ->toggleable(),
                 TextColumn::make('phone')
                     ->label('Phone')
@@ -54,13 +55,30 @@ class UsersTable
                 IconColumn::make('is_admin')
                     ->label('Administrator')
                     ->boolean(),
-                TextColumn::make('account_status')
-                    ->label('Status')
-                    ->state(fn (User $record): string => $record->isBlocked() ? 'Blocked' : 'Active')
+                TextColumn::make('presence')
+                    ->label('Presence')
+                    ->state(fn (User $record): string => $record->isOnline() ? 'Online' : 'Offline')
                     ->badge()
-                    ->color(fn (string $state): string => $state === 'Blocked' ? 'danger' : 'success'),
+                    ->color(fn (string $state): string => $state === 'Online' ? 'success' : 'gray'),
             ])
             ->filters([
+                TernaryFilter::make('online_status')
+                    ->label('Online status')
+                    ->nullable()
+                    ->trueLabel('Online')
+                    ->falseLabel('Offline')
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query->whereIn(
+                            'users.id',
+                            User::query()
+                                ->where('is_admin', false)
+                                ->online()
+                                ->select('users.id'),
+                        ),
+                        false: fn (Builder $query): Builder => $query
+                            ->where('users.is_admin', false)
+                            ->whereNotIn('users.id', User::query()->online()->select('users.id')),
+                    ),
                 TernaryFilter::make('blocked_at')
                     ->label('Account status')
                     ->nullable()
