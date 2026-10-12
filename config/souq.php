@@ -8,4 +8,5 @@ return [
         'active_user_days' => 7,
         'online_user_minutes' => 5,
     ],
+    'presence_heartbeat_seconds' => 45,
 ];

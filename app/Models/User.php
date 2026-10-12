@@ -8,6 +8,7 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -45,6 +46,33 @@ class User extends Authenticatable implements FilamentUser
     public function isBlocked(): bool
     {
         return $this->blocked_at !== null;
+    }
+
+    public function isOnline(): bool
+    {
+        $lastSeenAt = $this->last_seen_at;
+        $now = now();
+
+        return ! $this->isBlocked()
+            && $lastSeenAt !== null
+            && $lastSeenAt->greaterThanOrEqualTo($now->copy()->subMinutes((int) config('souq.stats.online_user_minutes')))
+            && $lastSeenAt->lessThanOrEqualTo($now);
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeOnline(Builder $query): Builder
+    {
+        $now = now();
+        $cutoff = $now->copy()->subMinutes((int) config('souq.stats.online_user_minutes'));
+
+        return $query
+            ->whereNull('blocked_at')
+            ->whereNotNull('last_seen_at')
+            ->where('last_seen_at', '>=', $cutoff)
+            ->where('last_seen_at', '<=', $now);
     }
 
     public function accessLogs(): HasMany

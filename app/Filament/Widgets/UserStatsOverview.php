@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Models\User;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\DB;
@@ -23,8 +24,6 @@ class UserStatsOverview extends StatsOverviewWidget
         $newAccountsSevenDaysStart = $now->copy()->subDays((int) config('souq.stats.new_accounts_7_days'));
         $newAccountsThirtyDaysStart = $now->copy()->subDays((int) config('souq.stats.new_accounts_30_days'));
         $activeStart = $now->copy()->subDays((int) config('souq.stats.active_user_days'));
-        $onlineStart = $now->copy()->subMinutes((int) config('souq.stats.online_user_minutes'));
-
         $counts = DB::table('users')
             ->where('is_admin', false)
             ->selectRaw('COUNT(*) AS total_accounts')
@@ -44,11 +43,11 @@ class UserStatsOverview extends StatsOverviewWidget
                 'COALESCE(SUM(CASE WHEN last_seen_at >= ? AND last_seen_at <= ? THEN 1 ELSE 0 END), 0) AS active_users',
                 [$activeStart, $now],
             )
-            ->selectRaw(
-                'COALESCE(SUM(CASE WHEN last_seen_at >= ? AND last_seen_at <= ? THEN 1 ELSE 0 END), 0) AS online_users',
-                [$onlineStart, $now],
-            )
             ->first();
+        $onlineUsers = User::query()
+            ->where('is_admin', false)
+            ->online()
+            ->count();
 
         return [
             Stat::make('Total accounts', (int) $counts->total_accounts),
@@ -67,7 +66,7 @@ class UserStatsOverview extends StatsOverviewWidget
             ),
             Stat::make(
                 'Online now, last '.(int) config('souq.stats.online_user_minutes').' minutes',
-                (int) $counts->online_users,
+                $onlineUsers,
             ),
         ];
     }
