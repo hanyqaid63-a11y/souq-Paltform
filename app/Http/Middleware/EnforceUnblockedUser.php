@@ -6,6 +6,7 @@ use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnforceUnblockedUser
@@ -17,7 +18,10 @@ class EnforceUnblockedUser
     {
         $user = $request->user();
 
-        if ($user instanceof User && $user->isBlocked()) {
+        $isBlocked = $user instanceof User
+            && DB::table('users')->where('id', $user->getAuthIdentifier())->whereNotNull('blocked_at')->exists();
+
+        if ($isBlocked) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
