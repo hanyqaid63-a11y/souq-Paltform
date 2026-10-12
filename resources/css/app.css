@@ -1,0 +1,52 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Cairo', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+@layer base {
+    body {
+        background: #0b1220;
+        color: #f2f0e8;
+        font-family: 'Cairo', ui-sans-serif, system-ui, sans-serif;
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+}
+
+.field-control {
+    background-color: #0b1422;
+    border: 1px solid #334155;
+    color: #f8fafc;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.field-control::placeholder {
+    color: #8995a5;
+}
+
+.field-control:focus-visible,
+.field-control:focus {
+    border-color: #d4b85c;
+    box-shadow: 0 0 0 3px rgb(212 184 92 / 22%);
+    outline: none;
+}
+
+.field-control[aria-invalid='true'] {
+    border-color: #f87171;
+}
+
+.field-control:-webkit-autofill,
+.field-control:-webkit-autofill:hover,
+.field-control:-webkit-autofill:focus,
+.field-control:-webkit-autofill:active {
+    -webkit-text-fill-color: #f8fafc;
+    box-shadow: 0 0 0 1000px #0b1422 inset;
+    transition: background-color 9999s ease-out 0s;
+}
