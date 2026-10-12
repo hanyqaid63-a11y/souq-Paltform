@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Users\Schemas;
 
 use App\Filament\Resources\Users\Pages\ViewUser;
 use App\Filament\Resources\Users\UserResource;
+use App\Models\User;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\RepeatableEntry\TableColumn;
@@ -43,6 +44,44 @@ class UserInfolist
                     ->label('Last seen')
                     ->dateTime()
                     ->placeholder('-'),
+                Section::make('Moderation')
+                    ->schema([
+                        TextEntry::make('moderation_status')
+                            ->label('Status')
+                            ->state(fn (User $record): string => $record->isBlocked() ? 'Blocked' : 'Active')
+                            ->badge()
+                            ->color(fn (string $state): string => $state === 'Blocked' ? 'danger' : 'success'),
+                        TextEntry::make('blocked_at')
+                            ->label('Blocked at (Cairo)')
+                            ->dateTime('M j, Y H:i', 'Africa/Cairo')
+                            ->placeholder('-'),
+                        TextEntry::make('blocked_reason')
+                            ->label('Blocking reason')
+                            ->placeholder('-'),
+                        TextEntry::make('blockedBy.name')
+                            ->label('Blocked by')
+                            ->placeholder('-'),
+                        RepeatableEntry::make('moderation_events')
+                            ->label('Moderation history (last 20)')
+                            ->table([
+                                TableColumn::make('Date (Cairo)'),
+                                TableColumn::make('Action'),
+                                TableColumn::make('Reason'),
+                                TableColumn::make('Administrator'),
+                            ])
+                            ->schema([
+                                TextEntry::make('created_at')
+                                    ->dateTime('M j, Y H:i', 'Africa/Cairo'),
+                                TextEntry::make('action'),
+                                TextEntry::make('reason')
+                                    ->placeholder('-'),
+                                TextEntry::make('admin_name')
+                                    ->placeholder('-'),
+                            ])
+                            ->state(fn (ViewUser $livewire): array => $livewire->moderationEvents)
+                            ->placeholder('No moderation history'),
+                    ])
+                    ->columns(2),
                 Section::make('Network & device')
                     ->schema([
                         Section::make('Registration')

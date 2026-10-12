@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Pages;
 
+use App\Filament\Resources\Users\Actions\UserModerationActions;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
 use App\Models\UserAccessLog;
@@ -19,11 +20,31 @@ class ViewUser extends ViewRecord
      */
     public array $networkDeviceData = [];
 
+    /**
+     * @var array<int, array<string, mixed>>
+     */
+    public array $moderationEvents = [];
+
     public function mount(int|string $record): void
     {
         parent::mount($record);
 
         $user = $this->getRecord();
+        $user->load('blockedBy:id,name');
+        $this->moderationEvents = $user->moderationLogs()
+            ->with('admin:id,name')
+            ->select(['id', 'user_id', 'admin_id', 'action', 'reason', 'created_at'])
+            ->latest('created_at')
+            ->latest('id')
+            ->limit(20)
+            ->get()
+            ->map(fn ($event): array => [
+                'created_at' => $event->created_at,
+                'action' => $event->action,
+                'reason' => $event->reason,
+                'admin_name' => $event->admin?->name,
+            ])
+            ->all();
         $displayColumns = [
             'id',
             'event',
@@ -81,6 +102,8 @@ class ViewUser extends ViewRecord
                 ->label('Edit account')
                 ->url(fn (User $record): string => UserResource::getUrl('edit', ['record' => $record]))
                 ->authorize(fn (User $record): bool => UserResource::canEdit($record)),
+            UserModerationActions::block(),
+            UserModerationActions::unblock(),
             DeleteAction::make()
                 ->authorize(fn (User $record): bool => UserResource::canDelete($record)),
         ];

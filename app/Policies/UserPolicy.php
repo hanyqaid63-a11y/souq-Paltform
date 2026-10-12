@@ -21,6 +21,24 @@ class UserPolicy
         return $administrator->is_admin;
     }
 
+    public function block(User $administrator, User $user): bool
+    {
+        return $administrator->is_admin
+            && ! $administrator->isBlocked()
+            && ! $administrator->is($user)
+            && ! $user->is_admin
+            && ! $user->isBlocked();
+    }
+
+    public function unblock(User $administrator, User $user): bool
+    {
+        return $administrator->is_admin
+            && ! $administrator->isBlocked()
+            && ! $administrator->is($user)
+            && ! $user->is_admin
+            && $user->isBlocked();
+    }
+
     public function delete(User $administrator, User $user): bool
     {
         if (! $administrator->is_admin || $administrator->is($user)) {

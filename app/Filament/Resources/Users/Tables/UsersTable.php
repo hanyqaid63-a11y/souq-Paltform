@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Filament\Resources\Users\Actions\UserModerationActions;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
 use Filament\Actions\Action;
@@ -53,8 +54,18 @@ class UsersTable
                 IconColumn::make('is_admin')
                     ->label('Administrator')
                     ->boolean(),
+                TextColumn::make('account_status')
+                    ->label('Status')
+                    ->state(fn (User $record): string => $record->isBlocked() ? 'Blocked' : 'Active')
+                    ->badge()
+                    ->color(fn (string $state): string => $state === 'Blocked' ? 'danger' : 'success'),
             ])
             ->filters([
+                TernaryFilter::make('blocked_at')
+                    ->label('Account status')
+                    ->nullable()
+                    ->trueLabel('Blocked')
+                    ->falseLabel('Active'),
                 TernaryFilter::make('is_admin')
                     ->label('Administrator status')
                     ->trueLabel('Administrators')
@@ -86,6 +97,8 @@ class UsersTable
                     ->label('Edit')
                     ->url(fn (User $record): string => UserResource::getUrl('edit', ['record' => $record]))
                     ->authorize(fn (User $record): bool => UserResource::canEdit($record)),
+                UserModerationActions::block(),
+                UserModerationActions::unblock(),
                 DeleteAction::make()
                     ->label('Delete')
                     ->authorize(fn (User $record): bool => UserResource::canDelete($record)),
