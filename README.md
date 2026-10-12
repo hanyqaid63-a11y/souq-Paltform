@@ -86,6 +86,14 @@ The `users` table contains:
 
 Authenticated web requests update `last_seen_at` only when it is empty or older than 60 seconds. The update is performed through the query builder and does not alter `updated_at`. Successful login also records activity immediately.
 
+### Registration and login access logs
+
+Successful registrations and logins create a `user_access_logs` record. It contains the event time, the request IP, the user-agent string and parsed browser/operating-system/device type, plus optional browser-provided screen size, timezone, language, CPU-core count, and device-memory estimate. The registration form displays a short Arabic notice explaining this security logging.
+
+The application does **not** collect MAC addresses or hardware serial numbers. Its HMAC-SHA256 device hash combines the user agent and available client signals, never the IP address. It is only a soft matching signal: client values can be missing, changed, or spoofed, so it is not proof of a person's identity.
+
+The parser is `matomo/device-detector` (currently 6.5.2). IP addresses are taken from Laravel's `$request->ip()`; if the application is behind a reverse proxy, configure Laravel's trusted proxies for the actual proxy setup rather than reading forwarding headers directly. The `user_access_logs` foreign key cascades when its user account is deleted. Retention is configured by `souq.access_log_retention_days` in `config/souq.php` (180 days by default); pruning is available but is not automatically scheduled or run.
+
 ## Technology
 
 - PHP 8.3 or newer.
@@ -147,7 +155,7 @@ Inspect registered routes, including the supervisor panel:
 php artisan route:list
 ```
 
-The feature tests cover public registration and authentication, Arabic/RTL and English/LTR localization, supervisor authorization, dashboard statistics, last-seen throttling, user editing and deletion protections, and administrator password changes.
+The feature tests cover public registration and authentication, access-log capture and privacy boundaries, Arabic/RTL and English/LTR localization, supervisor authorization, dashboard statistics, last-seen throttling, user editing and deletion protections, and administrator password changes.
 
 ## Project structure
 
@@ -156,8 +164,11 @@ The feature tests cover public registration and authentication, Arabic/RTL and E
 | `app/Http/Controllers/Auth/` | Public registration, login, and logout actions. |
 | `app/Http/Requests/Auth/` | Authentication and registration validation. |
 | `app/Support/EgyptianMobileNumber.php` | Egyptian phone normalization and validation pattern. |
+| `app/Support/AccessLogger.php` | Successful registration/login access capture and device-signal hashing. |
+| `app/Support/AccessLogClientSignals.php` | Sanitization and validation for optional browser-provided signals. |
 | `app/Http/Middleware/` | Last-seen tracking and panel-only locale handling. |
 | `app/Models/User.php` | User model, password handling, protected fields, and Filament panel access check. |
+| `app/Models/UserAccessLog.php` | Access-log model and configured retention query. |
 | `app/Policies/UserPolicy.php` | Authorization for viewing, editing, and deleting accounts. |
 | `app/Providers/Filament/SupervisorPanelProvider.php` | Existing supervisor panel configuration. |
 | `app/Filament/Widgets/UserStatsOverview.php` | Aggregate market activity dashboard widget. |
