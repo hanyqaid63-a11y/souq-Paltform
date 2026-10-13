@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AddNosniffHeader;
 use App\Http\Middleware\EnforceUnblockedUser;
 use App\Http\Middleware\SetSupervisorSessionCookie;
 use App\Http\Middleware\TrackLastSeen;
@@ -15,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(AddNosniffHeader::class);
         $middleware->prependToGroup('web', SetSupervisorSessionCookie::class);
         $middleware->appendToGroup('web', [
             EnforceUnblockedUser::class,

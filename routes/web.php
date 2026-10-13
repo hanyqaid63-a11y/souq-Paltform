@@ -2,10 +2,19 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\PostController;
+use App\Http\Controllers\PostImageController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
+
+Route::get('/post-images/{postImage}', [PostImageController::class, 'show'])
+    ->name('posts.images.show');
+
+Route::get('/supervisor/post-images/{postImage}', [PostImageController::class, 'supervisor'])
+    ->middleware('auth:admin')
+    ->name('supervisor.posts.images.show');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
@@ -23,6 +32,13 @@ Route::post('/presence/ping', fn () => response()->noContent())
     ->name('presence.ping');
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/posts/create', [PostController::class, 'create'])->name('posts.create');
+    Route::post('/posts', [PostController::class, 'store'])
+        ->middleware('throttle:post-create')
+        ->name('posts.store');
+    Route::get('/my-posts', [PostController::class, 'index'])->name('my-posts');
+    Route::delete('/my-posts/{post}', [PostController::class, 'destroy'])->name('my-posts.destroy');
+
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])

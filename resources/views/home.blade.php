@@ -15,6 +15,12 @@
                 <a href="{{ route('profile') }}" class="rounded-xl border border-[#827847]/70 px-5 py-2.5 font-semibold text-[#e3c96f] transition hover:bg-[#d4b85c]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
                     {{ __('ui.my_profile') }}
                 </a>
+                <a href="{{ route('posts.create') }}" class="rounded-xl border border-[#827847]/70 px-5 py-2.5 font-semibold text-[#e3c96f] transition hover:bg-[#d4b85c]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
+                    {{ __('ui.create_post') }}
+                </a>
+                <a href="{{ route('my-posts') }}" class="rounded-xl border border-[#827847]/70 px-5 py-2.5 font-semibold text-[#e3c96f] transition hover:bg-[#d4b85c]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
+                    {{ __('ui.my_posts') }}
+                </a>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="rounded-xl border border-[#827847]/70 px-5 py-2.5 font-semibold text-[#e3c96f] transition hover:bg-[#d4b85c]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">

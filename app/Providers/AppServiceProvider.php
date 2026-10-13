@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Post;
 use App\Models\User;
+use App\Policies\PostPolicy;
 use App\Policies\UserPolicy;
 use App\Support\PublicUserProvider;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -35,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(Post::class, PostPolicy::class);
 
         RateLimiter::for('login', function (Request $request): Limit {
             $email = $request->input('email');
@@ -51,5 +54,8 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('profile-password', fn (Request $request): Limit => Limit::perMinute(5)
             ->by('profile-password|'.$request->user()?->getAuthIdentifier()));
+
+        RateLimiter::for('post-create', fn (Request $request): Limit => Limit::perMinute(5)
+            ->by('post-create|'.$request->user()?->getAuthIdentifier()));
     }
 }
