@@ -2,7 +2,7 @@
 
 Souq Platform is an Arabic-first Laravel web application. Its current scope is public registration and login, a simple authenticated home page, and a supervisor-only Filament panel for market account statistics and user account management.
 
-The public site is Arabic and right-to-left (RTL). The supervisor panel is English and left-to-right (LTR). Regular users can register and sign in to the public site; only accounts explicitly marked as administrators can access the supervisor panel.
+The public site is Arabic and right-to-left (RTL). The supervisor panel is English and left-to-right (LTR). Public users and supervisors have separate tables, authentication guards, and session cookies: supervisors cannot sign in to the public site, and public users cannot sign in to the supervisor panel.
 
 ## Current features
 
@@ -30,25 +30,29 @@ Registration signs in the new account. Login accepts email and password, support
 
 ### Supervisor panel
 
-The existing Filament panel is available at **`/supervisor`** (login page: **`/supervisor/login`**). It is restricted to users whose `is_admin` flag is true. Public registration does not accept this flag, and it is not mass assignable through the `User` model.
+The existing Filament panel is available at **`/supervisor`** (login page: **`/supervisor/login`**). It authenticates only records in the `admins` table using the `admin` guard and its `souq_admin_session` cookie. Public login uses the `users` table and the `web` guard.
 
-To grant an existing account administrator access, use Tinker:
+Create a supervisor from the command line with Filament's command. Its configured panel guard/provider directs it to the `admins` table:
+
+```bash
+php artisan make:filament-user
+```
+
+To reset a supervisor password, use Tinker. The `Admin` password cast hashes the assigned plaintext password when saved:
 
 ```bash
 php artisan tinker
 ```
 
-Then run:
-
 ```php
-DB::table('users')
-    ->where('email', 'admin@example.com')
-    ->update(['is_admin' => true]);
+$admin = App\Models\Admin::where('email', 'admin@example.com')->firstOrFail();
+$admin->password = 'replace-with-a-new-strong-password';
+$admin->save();
 ```
 
-Run this only for the intended account. Confirm the email matched the account you want before granting access. New accounts are regular users by default.
+The account-separation migration copies existing `users` rows with `is_admin = true` into `admins`, preserving their password hashes and account timestamps. It deliberately leaves those original `users` rows and the `users.is_admin` column untouched. After verifying supervisor logins and moderation history, remove the copied legacy rows and then remove `users.is_admin` in a separately planned cleanup; do not remove them before verification. The migration also changes `users.blocked_by` and `user_moderation_logs.admin_id` to reference `admins`, mapping existing supervisor references by email while preserving their history.
 
-The dashboard's **Market activity** widget shows counts only and excludes administrators:
+The dashboard's **Market activity** widget shows counts only:
 
 1. Total accounts.
 2. New accounts created today, starting at midnight in `Africa/Cairo`.
@@ -57,15 +61,15 @@ The dashboard's **Market activity** widget shows counts only and excludes admini
 5. Accounts active within the configured recent 7-day window.
 6. Accounts online within the configured recent 5-minute window.
 
-The time windows can be changed in `config/souq.php`. The widget refreshes every 30 seconds and calculates the figures with aggregate database queries; it does not display account names or contact details.
+Until the manual legacy cleanup is completed, the widget excludes old user rows marked `is_admin = true` to preserve its previous counts. The time windows can be changed in `config/souq.php`. The widget refreshes every 30 seconds and calculates the figures with aggregate database queries; it does not display account names or contact details.
 
 ### User account management
 
-The **Users** navigation item at `/supervisor/users` gives administrators a paginated, searchable, and filterable list of existing accounts. Administrators can view an account and edit its name, email, phone, WhatsApp number, address, and administrator status.
+The **Users** navigation item at `/supervisor/users` gives supervisors a paginated, searchable, and filterable list of public user accounts. Supervisors can view and edit a user's name, email, phone, WhatsApp number, address, and password.
 
 The edit form includes optional **New password** and **Confirm new password** fields. Leave both blank to keep the current password; the stored hash is never shown or prefilled. A new password must meet Laravel's configured password defaults and match its confirmation.
 
-Administrators can delete another account after confirming the action. They cannot delete their own account, change their own administrator status, or demote/delete the final administrator. Deletions use the database's existing constraints; related data is not forcibly removed.
+Supervisors can delete a public user account after confirming the action. Deletions use the database's existing constraints; related data is not forcibly removed.
 
 Account creation through the supervisor panel is intentionally unavailable. Public registration remains the way to create accounts.
 
@@ -80,7 +84,7 @@ The `users` table contains:
 | `phone` | Optional in the database for compatibility with pre-existing accounts; unique when present. New registrations require it. |
 | `whatsapp_number` | Optional in the database for compatibility; new registrations require it unless it reuses the phone number. |
 | `address` | Optional address, up to 500 characters. |
-| `is_admin` | Indexed boolean used for supervisor-panel access. Defaults to `false`. |
+| `is_admin` | Legacy indexed boolean retained temporarily for dashboard-count compatibility and cleanup after supervisor migration verification. It no longer grants panel access. |
 | `last_seen_at` | Nullable, indexed timestamp used by the activity dashboard. |
 | `created_at`, `updated_at` | Laravel timestamps. |
 
@@ -106,7 +110,7 @@ The parser is `matomo/device-detector` (currently 6.5.2). IP addresses are taken
 
 ### Account blocking
 
-Supervisors can block and unblock regular accounts from the Users table or a user's detail page. Blocking requires a reason, records the administrator and event in moderation history, and rotates the remember-me token. Unblocking clears the active block fields and records an optional reason. Administrator accounts cannot be blocked, and the server-side action rechecks authorization regardless of what the panel UI displays.
+Supervisors can block and unblock public accounts from the Users table or a user's detail page. Blocking requires a reason, records the acting supervisor and event in moderation history, and rotates the user's remember-me token. Unblocking clears the active block fields and records an optional reason. Supervisor identities live only in `admins`; the server-side action rechecks that the actor is an authenticated supervisor.
 
 A blocked account cannot sign in with valid credentials. If already signed in, it is signed out on its next web request and redirected to login with an Arabic suspension message. Incorrect credentials continue to receive the generic login error. IP/device access information is visible as evidence for supervisors only; it never triggers automatic account blocks, IP bans, or device bans.
 
@@ -171,7 +175,7 @@ Inspect registered routes, including the supervisor panel:
 php artisan route:list
 ```
 
-The feature tests cover public registration and authentication, access-log capture and privacy boundaries, manual account blocking and unblocking, Arabic/RTL and English/LTR localization, supervisor authorization, dashboard statistics, last-seen throttling, user editing and deletion protections, and administrator password changes.
+The feature tests cover public registration and authentication, access-log capture and privacy boundaries, manual account blocking and unblocking, Arabic/RTL and English/LTR localization, supervisor/public account and session isolation, dashboard statistics, last-seen throttling, user editing and deletion, and supervisor creation through Filament's command.
 
 ## Project structure
 
@@ -183,7 +187,7 @@ The feature tests cover public registration and authentication, access-log captu
 | `app/Support/AccessLogger.php` | Successful registration/login access capture and device-signal hashing. |
 | `app/Support/AccessLogClientSignals.php` | Sanitization and validation for optional browser-provided signals. |
 | `app/Http/Middleware/` | Last-seen tracking and panel-only locale handling. |
-| `app/Models/User.php` | User model, password handling, protected fields, and Filament panel access check. |
+| `app/Models/User.php` | Public user model, password handling, profile fields, and protected attributes. |
 | `app/Models/UserAccessLog.php` | Access-log model and configured retention query. |
 | `app/Policies/UserPolicy.php` | Authorization for viewing, editing, and deleting accounts. |
 | `app/Providers/Filament/SupervisorPanelProvider.php` | Existing supervisor panel configuration. |
