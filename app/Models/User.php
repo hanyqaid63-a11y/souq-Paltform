@@ -97,6 +97,11 @@ class User extends Authenticatable
         return $this->hasMany(UserModerationLog::class);
     }
 
+    public function posts(): HasMany
+    {
+        return $this->hasMany(Post::class);
+    }
+
     public function blockedBy(): BelongsTo
     {
         return $this->belongsTo(Admin::class, 'blocked_by');

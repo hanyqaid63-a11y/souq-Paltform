@@ -19,4 +19,13 @@ return [
         'cover_output_width_px' => 1600,
         'cover_output_height_px' => 600,
     ],
+    'posts' => [
+        'max_images' => 8,
+        'per_day' => 10,
+        'max_image_kb' => 5120,
+        'min_dimension_px' => 300,
+        'max_dimension_px' => 6000,
+        'max_pixels' => 24000000,
+        'output_longest_side_px' => 1600,
+    ],
 ];
