@@ -5,7 +5,6 @@ namespace App\Filament\Resources\Users\Schemas;
 use App\Filament\Resources\Users\Pages\ViewUser;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
-use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
@@ -34,9 +33,6 @@ class UserInfolist
                                     ->state(fn (User $record): string => $record->isOnline() ? 'Online' : 'Offline')
                                     ->badge()
                                     ->color(fn (string $state): string => $state === 'Online' ? 'success' : 'gray'),
-                                IconEntry::make('is_admin')
-                                    ->label('Administrator')
-                                    ->boolean(),
                             ])
                             ->columns(2),
                         Section::make('Contact details')

@@ -2,11 +2,10 @@
 
 namespace App\Filament\Resources\Users\Schemas;
 
-use App\Models\User;
 use App\Support\EgyptianMobileNumber;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class UserForm
@@ -24,6 +23,7 @@ class UserForm
                     ->email()
                     ->maxLength(255)
                     ->unique(ignoreRecord: true)
+                    ->rules([Rule::unique('admins', 'email')])
                     ->required(),
                 TextInput::make('phone')
                     ->label('Phone')
@@ -56,12 +56,6 @@ class UserForm
                     ->nullable()
                     ->requiredWith('password')
                     ->same('password'),
-                Toggle::make('is_admin')
-                    ->label('Administrator')
-                    ->default(false)
-                    ->dehydrated()
-                    ->disabled(fn (?User $record): bool => $record?->is(auth()->user())
-                        || ($record?->is_admin && User::query()->where('is_admin', true)->count() <= 1)),
             ]);
     }
 }

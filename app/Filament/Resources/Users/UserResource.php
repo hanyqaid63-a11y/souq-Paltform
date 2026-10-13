@@ -14,6 +14,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 class UserResource extends Resource
 {
@@ -50,6 +52,17 @@ class UserResource extends Resource
     public static function canCreate(): bool
     {
         return false;
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->whereNotExists(function (QueryBuilder $query): void {
+                $query
+                    ->selectRaw('1')
+                    ->from('admins')
+                    ->whereColumn('admins.email', 'users.email');
+            });
     }
 
     public static function getPages(): array

@@ -2,53 +2,39 @@
 
 namespace App\Policies;
 
+use App\Models\Admin;
 use App\Models\User;
+use Illuminate\Contracts\Auth\Authenticatable;
 
 class UserPolicy
 {
-    public function viewAny(User $administrator): bool
+    public function viewAny(Authenticatable $actor): bool
     {
-        return $administrator->is_admin;
+        return $actor instanceof Admin;
     }
 
-    public function view(User $administrator, User $user): bool
+    public function view(Authenticatable $actor, User $user): bool
     {
-        return $administrator->is_admin;
+        return $actor instanceof Admin;
     }
 
-    public function update(User $administrator, User $user): bool
+    public function update(Authenticatable $actor, User $user): bool
     {
-        return $administrator->is_admin;
+        return $actor instanceof Admin;
     }
 
-    public function block(User $administrator, User $user): bool
+    public function block(Authenticatable $actor, User $user): bool
     {
-        return $administrator->is_admin
-            && ! $administrator->isBlocked()
-            && ! $administrator->is($user)
-            && ! $user->is_admin
-            && ! $user->isBlocked();
+        return $actor instanceof Admin && ! $user->isBlocked();
     }
 
-    public function unblock(User $administrator, User $user): bool
+    public function unblock(Authenticatable $actor, User $user): bool
     {
-        return $administrator->is_admin
-            && ! $administrator->isBlocked()
-            && ! $administrator->is($user)
-            && ! $user->is_admin
-            && $user->isBlocked();
+        return $actor instanceof Admin && $user->isBlocked();
     }
 
-    public function delete(User $administrator, User $user): bool
+    public function delete(Authenticatable $actor, User $user): bool
     {
-        if (! $administrator->is_admin || $administrator->is($user)) {
-            return false;
-        }
-
-        if (! $user->is_admin) {
-            return true;
-        }
-
-        return User::query()->where('is_admin', true)->count() > 1;
+        return $actor instanceof Admin;
     }
 }

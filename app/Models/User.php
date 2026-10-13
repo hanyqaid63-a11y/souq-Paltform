@@ -4,8 +4,6 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
-use Filament\Models\Contracts\FilamentUser;
-use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +17,7 @@ use Illuminate\Support\Facades\Storage;
 
 #[Fillable(['name', 'email', 'phone', 'whatsapp_number', 'address', 'bio', 'password'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -33,7 +31,6 @@ class User extends Authenticatable implements FilamentUser
     {
         return [
             'email_verified_at' => 'datetime',
-            'is_admin' => 'boolean',
             'last_seen_at' => 'datetime',
             'blocked_at' => 'datetime',
             'password' => 'hashed',
@@ -56,11 +53,6 @@ class User extends Authenticatable implements FilamentUser
                 ? Storage::disk('public')->url($this->cover_path)
                 : null,
         );
-    }
-
-    public function canAccessPanel(Panel $panel): bool
-    {
-        return $this->is_admin === true && ! $this->isBlocked();
     }
 
     public function isBlocked(): bool
@@ -107,6 +99,6 @@ class User extends Authenticatable implements FilamentUser
 
     public function blockedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'blocked_by');
+        return $this->belongsTo(Admin::class, 'blocked_by');
     }
 }

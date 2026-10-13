@@ -9,7 +9,6 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -52,9 +51,6 @@ class UsersTable
                     ->searchable(),
                 TextColumn::make('address')
                     ->searchable(),
-                IconColumn::make('is_admin')
-                    ->label('Administrator')
-                    ->boolean(),
                 TextColumn::make('presence')
                     ->label('Presence')
                     ->state(fn (User $record): string => $record->isOnline() ? 'Online' : 'Offline')
@@ -71,12 +67,10 @@ class UsersTable
                         true: fn (Builder $query): Builder => $query->whereIn(
                             'users.id',
                             User::query()
-                                ->where('is_admin', false)
                                 ->online()
                                 ->select('users.id'),
                         ),
                         false: fn (Builder $query): Builder => $query
-                            ->where('users.is_admin', false)
                             ->whereNotIn('users.id', User::query()->online()->select('users.id')),
                     ),
                 TernaryFilter::make('blocked_at')
@@ -84,10 +78,6 @@ class UsersTable
                     ->nullable()
                     ->trueLabel('Blocked')
                     ->falseLabel('Active'),
-                TernaryFilter::make('is_admin')
-                    ->label('Administrator status')
-                    ->trueLabel('Administrators')
-                    ->falseLabel('Regular users'),
                 Filter::make('created_at')
                     ->label('Account creation date')
                     ->schema([

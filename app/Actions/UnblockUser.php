@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Models\User;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -10,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 
 class UnblockUser
 {
-    public function handle(User $administrator, User $user, ?string $reason = null): User
+    public function handle(Authenticatable $administrator, User $user, ?string $reason = null): User
     {
         $reason = filled($reason) ? trim($reason) : null;
         Validator::make(
@@ -19,7 +20,7 @@ class UnblockUser
         )->validate();
 
         return DB::transaction(function () use ($administrator, $user, $reason): User {
-            [$administrator, $user] = $this->lockAccounts($administrator, $user);
+            $user = $this->lockAccount($user);
             Gate::forUser($administrator)->authorize('unblock', $user);
 
             $user->blocked_at = null;
@@ -38,27 +39,19 @@ class UnblockUser
         });
     }
 
-    /**
-     * @return array{User, User}
-     */
-    private function lockAccounts(User $administrator, User $user): array
+    private function lockAccount(User $user): User
     {
-        $accounts = User::query()
-            ->whereKey([$administrator->getKey(), $user->getKey()])
-            ->orderBy('id')
+        $lockedUser = User::query()
+            ->whereKey($user->getKey())
             ->lockForUpdate()
-            ->get()
-            ->keyBy(fn (User $account): int => (int) $account->getKey());
+            ->first();
 
-        $administrator = $accounts->get((int) $administrator->getKey());
-        $user = $accounts->get((int) $user->getKey());
-
-        if (! $administrator instanceof User || ! $user instanceof User) {
+        if (! $lockedUser instanceof User) {
             throw ValidationException::withMessages([
                 'user' => 'The account is no longer available.',
             ]);
         }
 
-        return [$administrator, $user];
+        return $lockedUser;
     }
 }

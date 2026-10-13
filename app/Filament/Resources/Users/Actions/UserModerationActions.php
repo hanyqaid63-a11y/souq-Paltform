@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Users\Actions;
 
 use App\Actions\BlockUser;
 use App\Actions\UnblockUser;
+use App\Models\Admin;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -17,7 +18,7 @@ class UserModerationActions
             ->label('Block')
             ->color('danger')
             ->icon('heroicon-o-no-symbol')
-            ->visible(fn (User $record): bool => ! $record->is_admin && ! $record->isBlocked())
+            ->visible(fn (User $record): bool => ! $record->isBlocked())
             ->authorize(fn (User $record): bool => auth()->user()?->can('block', $record) ?? false)
             ->requiresConfirmation()
             ->modalHeading('Block account')
@@ -32,7 +33,7 @@ class UserModerationActions
             ->action(function (User $record, array $data, BlockUser $blockUser): void {
                 $actor = auth()->user();
 
-                if (! $actor instanceof User) {
+                if (! $actor instanceof Admin) {
                     abort(403);
                 }
 
@@ -51,7 +52,7 @@ class UserModerationActions
             ->label('Unblock')
             ->color('success')
             ->icon('heroicon-o-check-circle')
-            ->visible(fn (User $record): bool => ! $record->is_admin && $record->isBlocked())
+            ->visible(fn (User $record): bool => $record->isBlocked())
             ->authorize(fn (User $record): bool => auth()->user()?->can('unblock', $record) ?? false)
             ->requiresConfirmation()
             ->modalHeading('Unblock account')
@@ -66,7 +67,7 @@ class UserModerationActions
             ->action(function (User $record, array $data, UnblockUser $unblockUser): void {
                 $actor = auth()->user();
 
-                if (! $actor instanceof User) {
+                if (! $actor instanceof Admin) {
                     abort(403);
                 }
 
