@@ -5,11 +5,11 @@ namespace Tests\Feature;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\UserResource;
+use App\Models\Admin;
 use App\Models\User;
 use App\Models\UserAccessLog;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
@@ -35,15 +35,15 @@ class SupervisorUserManagementTest extends TestCase
 
         $this->actingAs($user)
             ->get('/supervisor/users')
-            ->assertForbidden();
+            ->assertRedirect('/supervisor/login');
 
         $target = User::factory()->create();
 
         $this->get("/supervisor/users/{$target->id}")
-            ->assertForbidden();
+            ->assertRedirect('/supervisor/login');
 
         $this->get("/supervisor/users/{$target->id}/edit")
-            ->assertForbidden();
+            ->assertRedirect('/supervisor/login');
     }
 
     public function test_administrator_can_list_view_and_edit_existing_accounts(): void
@@ -57,7 +57,7 @@ class SupervisorUserManagementTest extends TestCase
             'address' => 'Cairo',
         ]);
 
-        $this->actingAs($administrator)
+        $this->actingAs($administrator, 'admin')
             ->get('/supervisor/users')
             ->assertOk()
             ->assertSee('Example Member')
@@ -132,7 +132,7 @@ class SupervisorUserManagementTest extends TestCase
         ]);
 
         $url = UserResource::getUrl('view', ['record' => $matchingUser]);
-        $this->actingAs($administrator)
+        $this->actingAs($administrator, 'admin')
             ->get("/supervisor/users/{$user->id}")
             ->assertOk()
             ->assertSee('Network &amp; device', false)
@@ -181,7 +181,7 @@ class SupervisorUserManagementTest extends TestCase
             ]);
         }
 
-        $this->actingAs($administrator)
+        $this->actingAs($administrator, 'admin')
             ->get("/supervisor/users/{$user->id}")
             ->assertOk()
             ->assertSee('21')
@@ -195,7 +195,7 @@ class SupervisorUserManagementTest extends TestCase
         $administrator = $this->createAdmin();
         $user = User::factory()->create();
 
-        $this->actingAs($administrator)
+        $this->actingAs($administrator, 'admin')
             ->get("/supervisor/users/{$user->id}")
             ->assertOk()
             ->assertSee('Network &amp; device', false)
@@ -207,7 +207,7 @@ class SupervisorUserManagementTest extends TestCase
         $administrator = $this->createAdmin();
         $user = User::factory()->create();
 
-        Livewire::actingAs($administrator)
+        Livewire::actingAs($administrator, 'admin')
             ->test(EditUser::class, ['record' => $user->getKey()])
             ->fillForm([
                 'name' => 'Updated Member',
@@ -215,7 +215,6 @@ class SupervisorUserManagementTest extends TestCase
                 'phone' => '+20 101 234 5678',
                 'whatsapp_number' => '01112345678',
                 'address' => 'Giza',
-                'is_admin' => false,
             ])
             ->call('save')
             ->assertHasNoFormErrors();
@@ -227,7 +226,6 @@ class SupervisorUserManagementTest extends TestCase
         $this->assertSame('01012345678', $user->phone);
         $this->assertSame('01112345678', $user->whatsapp_number);
         $this->assertSame('Giza', $user->address);
-        $this->assertFalse($user->is_admin);
     }
 
     public function test_administrator_can_update_a_user_password_with_confirmation(): void
@@ -235,7 +233,7 @@ class SupervisorUserManagementTest extends TestCase
         $administrator = $this->createAdmin();
         $user = User::factory()->create(['password' => 'OldValidPassword123!']);
 
-        Livewire::actingAs($administrator)
+        Livewire::actingAs($administrator, 'admin')
             ->test(EditUser::class, ['record' => $user->getKey()])
             ->fillForm([
                 'name' => $user->name,
@@ -245,7 +243,6 @@ class SupervisorUserManagementTest extends TestCase
                 'address' => $user->address,
                 'password' => 'NewValidPassword456!',
                 'password_confirmation' => 'NewValidPassword456!',
-                'is_admin' => false,
             ])
             ->call('save')
             ->assertHasNoFormErrors();
@@ -259,7 +256,7 @@ class SupervisorUserManagementTest extends TestCase
         $user = User::factory()->create(['password' => 'OldValidPassword123!']);
         $existingHash = $user->password;
 
-        Livewire::actingAs($administrator)
+        Livewire::actingAs($administrator, 'admin')
             ->test(EditUser::class, ['record' => $user->getKey()])
             ->fillForm([
                 'name' => $user->name,
@@ -269,14 +266,13 @@ class SupervisorUserManagementTest extends TestCase
                 'address' => $user->address,
                 'password' => '',
                 'password_confirmation' => '',
-                'is_admin' => false,
             ])
             ->call('save')
             ->assertHasNoFormErrors();
 
         $this->assertSame($existingHash, $user->fresh()->password);
 
-        Livewire::actingAs($administrator)
+        Livewire::actingAs($administrator, 'admin')
             ->test(EditUser::class, ['record' => $user->getKey()])
             ->fillForm([
                 'name' => $user->name,
@@ -286,7 +282,6 @@ class SupervisorUserManagementTest extends TestCase
                 'address' => $user->address,
                 'password' => 'NewValidPassword456!',
                 'password_confirmation' => 'NotTheSamePassword456!',
-                'is_admin' => false,
             ])
             ->call('save')
             ->assertHasFormErrors(['password' => 'confirmed']);
@@ -300,7 +295,7 @@ class SupervisorUserManagementTest extends TestCase
         $user = User::factory()->create();
         $anotherUser = User::factory()->create();
 
-        Livewire::actingAs($administrator)
+        Livewire::actingAs($administrator, 'admin')
             ->test(EditUser::class, ['record' => $user->getKey()])
             ->fillForm([
                 'name' => $user->name,
@@ -308,12 +303,31 @@ class SupervisorUserManagementTest extends TestCase
                 'phone' => $user->phone,
                 'whatsapp_number' => $user->whatsapp_number,
                 'address' => $user->address,
-                'is_admin' => false,
             ])
             ->call('save')
             ->assertHasFormErrors(['email' => 'unique']);
 
         $this->assertNotSame($anotherUser->email, $user->fresh()->email);
+    }
+
+    public function test_public_user_email_must_not_overlap_a_supervisor_email(): void
+    {
+        $administrator = $this->createAdmin();
+        $user = User::factory()->create();
+
+        Livewire::actingAs($administrator, 'admin')
+            ->test(EditUser::class, ['record' => $user->getKey()])
+            ->fillForm([
+                'name' => $user->name,
+                'email' => $administrator->email,
+                'phone' => $user->phone,
+                'whatsapp_number' => $user->whatsapp_number,
+                'address' => $user->address,
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['email' => 'unique']);
+
+        $this->assertNotSame($administrator->email, $user->fresh()->email);
     }
 
     public function test_phone_must_remain_unique_when_an_account_is_edited(): void
@@ -322,7 +336,7 @@ class SupervisorUserManagementTest extends TestCase
         $user = User::factory()->create();
         $anotherUser = User::factory()->create();
 
-        Livewire::actingAs($administrator)
+        Livewire::actingAs($administrator, 'admin')
             ->test(EditUser::class, ['record' => $user->getKey()])
             ->fillForm([
                 'name' => $user->name,
@@ -330,7 +344,6 @@ class SupervisorUserManagementTest extends TestCase
                 'phone' => $anotherUser->phone,
                 'whatsapp_number' => $user->whatsapp_number,
                 'address' => $user->address,
-                'is_admin' => false,
             ])
             ->call('save')
             ->assertHasFormErrors(['phone' => 'unique']);
@@ -338,26 +351,14 @@ class SupervisorUserManagementTest extends TestCase
         $this->assertNotSame($anotherUser->phone, $user->fresh()->phone);
     }
 
-    public function test_administrator_cannot_delete_their_own_account_or_change_their_admin_status(): void
+    public function test_supervisor_accounts_are_separate_from_user_management_records(): void
     {
         $administrator = $this->createAdmin();
+        $user = User::factory()->create();
 
-        $this->assertFalse(Gate::forUser($administrator)->allows('delete', $administrator));
-
-        Livewire::actingAs($administrator)
-            ->test(EditUser::class, ['record' => $administrator->getKey()])
-            ->fillForm([
-                'name' => $administrator->name,
-                'email' => $administrator->email,
-                'phone' => $administrator->phone,
-                'whatsapp_number' => $administrator->whatsapp_number,
-                'address' => $administrator->address,
-                'is_admin' => false,
-            ])
-            ->call('save')
-            ->assertHasErrors('data.is_admin');
-
-        $this->assertTrue($administrator->fresh()->is_admin);
+        $this->assertTrue(Gate::forUser($administrator)->allows('delete', $user));
+        $this->assertDatabaseHas('admins', ['id' => $administrator->id]);
+        $this->assertDatabaseMissing('users', ['email' => $administrator->email]);
     }
 
     public function test_administrator_can_delete_another_account_after_confirmation(): void
@@ -365,14 +366,13 @@ class SupervisorUserManagementTest extends TestCase
         $administrator = $this->createAdmin();
         $user = User::factory()->create();
 
-        Livewire::actingAs($administrator)
+        Livewire::actingAs($administrator, 'admin')
             ->test(ListUsers::class)
-            ->assertTableActionHidden('delete', $administrator)
             ->assertTableActionVisible('delete', $user)
             ->callTableAction('delete', $user);
 
         $this->assertDatabaseMissing('users', ['id' => $user->id]);
-        $this->assertDatabaseHas('users', ['id' => $administrator->id]);
+        $this->assertDatabaseHas('admins', ['id' => $administrator->id]);
     }
 
     public function test_public_registration_does_not_allow_admin_status_to_be_set(): void
@@ -390,19 +390,14 @@ class SupervisorUserManagementTest extends TestCase
 
         $this->assertDatabaseHas('users', [
             'email' => 'public@example.test',
-            'is_admin' => false,
         ]);
     }
 
     /**
      * @param  array<string, mixed>  $attributes
      */
-    private function createAdmin(array $attributes = []): User
+    private function createAdmin(array $attributes = []): Admin
     {
-        $administrator = User::factory()->create($attributes);
-
-        DB::table('users')->where('id', $administrator->id)->update(['is_admin' => true]);
-
-        return $administrator->fresh();
+        return Admin::factory()->create($attributes);
     }
 }

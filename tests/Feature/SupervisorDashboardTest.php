@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Widgets\UserStatsOverview;
+use App\Models\Admin;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -23,14 +24,14 @@ class SupervisorDashboardTest extends TestCase
     {
         $this->actingAs(User::factory()->create())
             ->get('/supervisor')
-            ->assertForbidden();
+            ->assertRedirect('/supervisor/login');
     }
 
     public function test_admin_can_access_the_supervisor_dashboard(): void
     {
         $admin = $this->createAdmin();
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get('/supervisor')
             ->assertOk()
             ->assertSee('Dashboard')
@@ -59,14 +60,14 @@ class SupervisorDashboardTest extends TestCase
         $this->assertSame('ar', app()->getLocale());
     }
 
-    public function test_is_admin_is_not_mass_assignable(): void
+    public function test_legacy_admin_flag_is_not_mass_assignable_to_users(): void
     {
         $user = User::factory()->create()->fresh();
 
         $user->fill(['is_admin' => true]);
 
-        $this->assertFalse($user->is_admin);
-        $this->assertFalse($user->fresh()->is_admin);
+        $this->assertSame(false, (bool) $user->getRawOriginal('is_admin'));
+        $this->assertSame(false, (bool) $user->fresh()->getRawOriginal('is_admin'));
     }
 
     public function test_last_seen_updates_on_authenticated_web_requests_at_most_once_per_minute(): void
@@ -120,10 +121,9 @@ class SupervisorDashboardTest extends TestCase
     public function test_livewire_polling_does_not_rewrite_last_seen_within_sixty_seconds(): void
     {
         $this->travelTo('2025-02-10 10:00:00');
-        $admin = $this->createAdmin(['last_seen_at' => null]);
+        $admin = $this->createAdmin();
 
-        $this->actingAs($admin)->get('/supervisor')->assertOk();
-        $firstLastSeenAt = DB::table('users')->where('id', $admin->id)->value('last_seen_at');
+        $this->actingAs($admin, 'admin')->get('/supervisor')->assertOk();
 
         $this->travel(30)->seconds();
 
@@ -131,10 +131,7 @@ class SupervisorDashboardTest extends TestCase
             ->call('$refresh')
             ->assertSuccessful();
 
-        $this->assertSame(
-            $firstLastSeenAt,
-            DB::table('users')->where('id', $admin->id)->value('last_seen_at'),
-        );
+        $this->assertDatabaseCount('users', 0);
     }
 
     public function test_dashboard_stats_count_configured_windows_and_exclude_admin_accounts(): void
@@ -166,12 +163,9 @@ class SupervisorDashboardTest extends TestCase
             'last_seen_at' => now()->subMinutes(4),
         ]);
 
-        $admin = $this->createAdmin([
-            'created_at' => now(),
-            'last_seen_at' => now(),
-        ]);
+        $admin = $this->createAdmin();
 
-        $this->actingAs($admin);
+        $this->actingAs($admin, 'admin');
 
         Livewire::test(UserStatsOverview::class)
             ->assertSeeInOrder([
@@ -194,7 +188,7 @@ class SupervisorDashboardTest extends TestCase
     {
         $admin = $this->createAdmin();
 
-        $this->actingAs($admin);
+        $this->actingAs($admin, 'admin');
 
         Livewire::test(UserStatsOverview::class)
             ->assertSee('wire:poll.30s', false);
@@ -203,12 +197,8 @@ class SupervisorDashboardTest extends TestCase
     /**
      * @param  array<string, mixed>  $attributes
      */
-    private function createAdmin(array $attributes = []): User
+    private function createAdmin(array $attributes = []): Admin
     {
-        $admin = User::factory()->create($attributes);
-
-        DB::table('users')->where('id', $admin->id)->update(['is_admin' => true]);
-
-        return $admin->fresh();
+        return Admin::factory()->create($attributes);
     }
 }

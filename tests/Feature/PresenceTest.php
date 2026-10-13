@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Widgets\UserStatsOverview;
+use App\Models\Admin;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -157,11 +158,9 @@ class PresenceTest extends TestCase
             'last_seen_at' => now(),
             'blocked_at' => now(),
         ]);
-        $administrator = User::factory()->create(['last_seen_at' => now()]);
-        DB::table('users')->where('id', $administrator->id)->update(['is_admin' => true]);
-        $administrator->refresh();
+        $administrator = Admin::factory()->create();
 
-        Livewire::actingAs($administrator)
+        Livewire::actingAs($administrator, 'admin')
             ->test(ListUsers::class)
             ->assertTableColumnExists('presence')
             ->assertTableColumnExists('last_seen_at')
@@ -191,10 +190,9 @@ class PresenceTest extends TestCase
 
     public function test_heartbeat_does_not_render_on_supervisor_panel(): void
     {
-        $administrator = User::factory()->create();
-        DB::table('users')->where('id', $administrator->id)->update(['is_admin' => true]);
+        $administrator = Admin::factory()->create();
 
-        $this->actingAs($administrator->fresh())
+        $this->actingAs($administrator, 'admin')
             ->get('/supervisor')
             ->assertOk()
             ->assertDontSee('presence/ping');

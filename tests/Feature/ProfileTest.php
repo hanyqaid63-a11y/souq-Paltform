@@ -167,7 +167,7 @@ class ProfileTest extends TestCase
         $this->assertSame('image/webp', $coverInfo['mime']);
 
         $user->refresh();
-        $this->assertFalse($user->is_admin);
+        $this->assertFalse((bool) $user->getRawOriginal('is_admin'));
         $this->assertSame($avatarPath, $user->avatar_path);
         $this->assertSame($coverPath, $user->cover_path);
         $this->assertSame(Storage::disk('public')->url($avatarPath), $user->avatar_url);
@@ -452,7 +452,7 @@ class ProfileTest extends TestCase
         ])->assertRedirect(route('profile').'#change-password');
 
         $user->refresh();
-        $this->assertFalse($user->is_admin);
+        $this->assertFalse((bool) $user->getRawOriginal('is_admin'));
         $this->assertNull($user->blocked_at);
         $this->assertNull($user->blocked_reason);
         $this->assertNull($user->blocked_by);
@@ -507,7 +507,7 @@ class ProfileTest extends TestCase
         $this->assertAuthenticatedAs($user->fresh());
         $this->assertTrue(Hash::check('UpdatedHorse42!', $user->fresh()->password));
         $this->assertNotSame($rememberToken, $user->fresh()->remember_token);
-        $this->assertFalse($user->fresh()->is_admin);
+        $this->assertFalse((bool) $user->fresh()->getRawOriginal('is_admin'));
         $this->assertNull($user->fresh()->avatar_path);
 
         $this->post(route('logout'))->assertRedirect(route('home'));

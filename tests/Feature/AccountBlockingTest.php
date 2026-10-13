@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Actions\BlockUser;
 use App\Actions\UnblockUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Models\Admin;
 use App\Models\User;
 use App\Models\UserModerationLog;
 use Filament\Facades\Filament;
@@ -86,15 +87,16 @@ class AccountBlockingTest extends TestCase
         );
     }
 
-    public function test_blocked_administrator_cannot_access_the_supervisor_panel(): void
+    public function test_supervisor_accounts_are_not_subject_to_public_blocking_or_access_logs(): void
     {
-        $administrator = $this->createAdmin([
-            'blocked_at' => now(),
-        ]);
+        $administrator = $this->createAdmin();
 
-        $this->actingAs($administrator)
+        $this->actingAs($administrator, 'admin')
             ->get('/supervisor')
-            ->assertForbidden();
+            ->assertOk();
+
+        $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseCount('user_access_logs', 0);
     }
 
     public function test_administrator_can_block_and_unblock_an_account_through_the_users_table(): void
@@ -104,7 +106,7 @@ class AccountBlockingTest extends TestCase
             'remember_token' => 'remember-token-before-block',
         ]);
 
-        Livewire::actingAs($administrator)
+        Livewire::actingAs($administrator, 'admin')
             ->test(ListUsers::class)
             ->assertTableActionVisible('block', $user)
             ->callTableAction('block', $user, ['reason' => 'Repeated abuse'])
@@ -122,7 +124,7 @@ class AccountBlockingTest extends TestCase
             'reason' => 'Repeated abuse',
         ]);
 
-        Livewire::actingAs($administrator)
+        Livewire::actingAs($administrator, 'admin')
             ->test(ListUsers::class)
             ->assertTableActionVisible('unblock', $user)
             ->callTableAction('unblock', $user, ['reason' => 'Review complete'])
@@ -146,7 +148,7 @@ class AccountBlockingTest extends TestCase
         $administrator = $this->createAdmin();
         $user = User::factory()->create();
 
-        Livewire::actingAs($administrator)
+        Livewire::actingAs($administrator, 'admin')
             ->test(ListUsers::class)
             ->callTableAction('block', $user)
             ->assertHasFormErrors(['reason' => 'required']);
@@ -162,31 +164,24 @@ class AccountBlockingTest extends TestCase
         }
     }
 
-    public function test_administrator_cannot_block_themselves_or_another_administrator_through_ui_or_action(): void
+    public function test_supervisor_id_does_not_prevent_moderating_a_user_with_the_same_numeric_id(): void
     {
         $administrator = $this->createAdmin();
-        $anotherAdministrator = $this->createAdmin();
+        $user = User::factory()->create();
+        $this->assertSame($administrator->id, $user->id);
 
-        Livewire::actingAs($administrator)
+        Livewire::actingAs($administrator, 'admin')
             ->test(ListUsers::class)
-            ->assertTableActionHidden('block', $administrator)
-            ->assertTableActionHidden('block', $anotherAdministrator);
+            ->assertTableActionVisible('block', $user)
+            ->callTableAction('block', $user, ['reason' => 'Policy violation'])
+            ->assertHasNoFormErrors();
 
-        try {
-            app(BlockUser::class)->handle($administrator, $administrator, 'Self block');
-            $this->fail('An administrator must not block themselves.');
-        } catch (AuthorizationException) {
-            $this->assertFalse($administrator->fresh()->isBlocked());
-        }
-
-        try {
-            app(BlockUser::class)->handle($administrator, $anotherAdministrator, 'Admin block');
-            $this->fail('An administrator must not block another administrator.');
-        } catch (AuthorizationException) {
-            $this->assertFalse($anotherAdministrator->fresh()->isBlocked());
-        }
-
-        $this->assertDatabaseCount('user_moderation_logs', 0);
+        $this->assertTrue($user->fresh()->isBlocked());
+        $this->assertDatabaseHas('user_moderation_logs', [
+            'user_id' => $user->id,
+            'admin_id' => $administrator->id,
+            'action' => 'blocked',
+        ]);
     }
 
     public function test_non_administrator_cannot_block_or_unblock_and_guests_cannot_open_the_panel(): void
@@ -276,7 +271,7 @@ class AccountBlockingTest extends TestCase
         $administrator = $this->createAdmin();
         $user = User::factory()->create();
 
-        $this->actingAs($administrator)
+        $this->actingAs($administrator, 'admin')
             ->get("/supervisor/users/{$user->id}")
             ->assertOk()
             ->assertSee('Moderation')
@@ -300,7 +295,7 @@ class AccountBlockingTest extends TestCase
             'created_at' => now(),
         ]);
 
-        $this->actingAs($administrator)
+        $this->actingAs($administrator, 'admin')
             ->get("/supervisor/users/{$user->id}")
             ->assertOk()
             ->assertSee('Blocked')
@@ -313,12 +308,8 @@ class AccountBlockingTest extends TestCase
     /**
      * @param  array<string, mixed>  $attributes
      */
-    private function createAdmin(array $attributes = []): User
+    private function createAdmin(array $attributes = []): Admin
     {
-        $administrator = User::factory()->create($attributes);
-
-        DB::table('users')->where('id', $administrator->id)->update(['is_admin' => true]);
-
-        return $administrator->fresh();
+        return Admin::factory()->create($attributes);
     }
 }
