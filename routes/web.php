@@ -62,6 +62,7 @@ Route::middleware('auth')->group(function (): void {
 });
 
 Route::get('/posts/{post}', [PostController::class, 'show'])->name('posts.show');
+Route::get('/posts/{post}/comments', [CommentController::class, 'index'])->name('posts.comments.index');
 Route::post('/posts/{post}/comments', [CommentController::class, 'store'])
     ->middleware('throttle:comment-create')
     ->name('posts.comments.store');

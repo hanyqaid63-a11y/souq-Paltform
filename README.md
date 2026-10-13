@@ -17,6 +17,7 @@ The public site is Arabic and right-to-left (RTL). The supervisor panel is Engli
 | `/posts/create` | GET | Display the Arabic post creation form. Requires an unblocked public account. |
 | `/posts` | POST | Submit a caption and 1–8 images (default maximum) for supervisor review. Requires an unblocked public account. |
 | `/posts/{post}` | GET | View a published post and its visible, paginated comments. |
+| `/posts/{post}/comments` | GET | Return visible comment fragments; JSON requests include page and continuation metadata. |
 | `/posts/{post}/comments` | POST | Add a plain-text comment to a published post. Requires an unblocked public account. |
 | `/comments/{comment}` | DELETE | Hard-delete a comment as its author or the post owner. Requires authentication. |
 | `/my-posts` | GET | List the signed-in user's posts and review reasons. |
@@ -101,6 +102,10 @@ Supervisor dashboard contact statistics use the configurable `souq.contact_track
 ### Public comments and supervisor moderation
 
 Anyone can read comments on a published post. Signed-in, non-blocked public users can add a comment immediately; guests who submit are redirected to login and returned to that post. A post detail page shows only visible comments, newest first, 20 per page. Comments are plain text: the server trims the body and strips control characters, while the page HTML-escapes it and preserves line breaks. HTML, Markdown, and automatic links are not interpreted.
+
+The home feed keeps comments collapsed inside each post card. Expanding a card fetches the newest five comments; **عرض المزيد** loads ten more at a time. The icon action bar has a WhatsApp contact action and a comments toggle; the remaining slot is intentionally unused. The WhatsApp click disclosure appears once above the feed. The feed and permalink share the comment row and form templates. With JavaScript, comment creation and deletion use same-origin JSON requests and server-rendered HTML fragments. Without JavaScript, the toggle opens the `/posts/{post}` permalink and normal comment forms redirect back to the matching feed-card anchor. Guest login links set that same feed return target.
+
+`GET /posts/{post}/comments` returns an HTML fragment by default. Requests accepting JSON receive `html`, `page`, `has_more`, and `next_page`. JSON comment creation returns the escaped new-comment fragment and updated visible count; JSON deletion returns the updated count. Validation errors use Arabic messages, and rate-limit responses retain the Arabic message in JSON. The endpoint loads only the requested page and eager-loads each comment's display and policy data.
 
 Comment length is configurable with `souq.comments.max_length` (default 500 characters). Creation is limited to five requests per user per minute, `souq.comments.per_day` (default 100) per Cairo calendar day, and the same user cannot repeat the same comment on the same post within ten minutes. These checks run server-side. Comments can only be created while their post is published; posts that are no longer published are not shown on the public detail route. Deleting a post cascades to its comments.
 
@@ -227,7 +232,7 @@ Inspect registered routes, including the supervisor panel:
 php artisan route:list
 ```
 
-The feature tests cover public registration and authentication, access-log capture and privacy boundaries, manual account blocking and unblocking, Arabic/RTL and English/LTR localization, supervisor/public account and session isolation, dashboard statistics, last-seen throttling, user editing and deletion, supervisor creation through Filament's command, private post-image validation and serving, owner-only post management, daily post limits, supervisor review transitions, published-feed filtering and query bounds, WhatsApp contact authorization and tracking, contact-lead privacy, comment validation and escaping, comment ownership deletion, anti-spam limits, supervisor comment moderation, post deletion cascades, and comment statistics.
+The feature tests cover public registration and authentication, access-log capture and privacy boundaries, manual account blocking and unblocking, Arabic/RTL and English/LTR localization, supervisor/public account and session isolation, dashboard statistics, last-seen throttling, user editing and deletion, supervisor creation through Filament's command, private post-image validation and serving, owner-only post management, daily post limits, supervisor review transitions, published-feed filtering and query bounds, WhatsApp contact authorization and tracking, contact-lead privacy, comment validation and escaping, comment ownership deletion, anti-spam limits, supervisor comment moderation, post deletion cascades, comment statistics, JSON comment fragments and mutations, and feed-card action behavior.
 
 ## Project structure
 

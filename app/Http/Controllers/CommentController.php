@@ -8,21 +8,64 @@ use App\Enums\PostStatus;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class CommentController extends Controller
 {
-    public function store(Request $request, Post $post, CreateComment $createComment): RedirectResponse
+    public function index(Request $request, Post $post): JsonResponse|HttpResponse
+    {
+        abort_unless($post->status === PostStatus::Published && $post->published_at !== null, 404);
+
+        $page = max(1, $request->integer('page', 1));
+        $pageSize = $page === 1 ? 5 : 10;
+        $offset = $page === 1 ? 0 : 5 + (($page - 2) * 10);
+        $comments = $post->comments()
+            ->visible()
+            ->with(['user:id,name,avatar_path', 'post:id,user_id'])
+            ->latest('created_at')
+            ->latest('id')
+            ->offset($offset)
+            ->limit($pageSize + 1)
+            ->get();
+        $hasMore = $comments->count() > $pageSize;
+
+        if ($hasMore) {
+            $comments->pop();
+        }
+
+        $html = view('posts._comments-fragment', compact('comments', 'post', 'page', 'hasMore'))->render();
+        $nextPage = $hasMore ? $page + 1 : null;
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'html' => $html,
+                'page' => $page,
+                'has_more' => $hasMore,
+                'next_page' => $nextPage,
+            ]);
+        }
+
+        return response($html)->header('Content-Type', 'text/html; charset=UTF-8');
+    }
+
+    public function store(Request $request, Post $post, CreateComment $createComment): RedirectResponse|JsonResponse
     {
         abort_unless($post->status === PostStatus::Published && $post->published_at !== null, 404);
 
         $user = $request->user();
 
         if (! $user instanceof User) {
-            $request->session()->put('url.intended', route('posts.show', $post).'#comments');
+            if ($request->expectsJson()) {
+                return response()->json(['message' => __('ui.login_to_comment')], 401);
+            }
+
+            $request->session()->put('url.intended', route('home').'#post-'.$post->getKey().'-comments');
 
             return redirect()->route('login');
         }
@@ -36,33 +79,58 @@ class CommentController extends Controller
             ) ?? '')
             : $body;
 
-        $validated = Validator::make(
-            ['body' => $body],
-            ['body' => ['required', 'string', 'max:'.(int) config('souq.comments.max_length')]],
-            [
-                'body.required' => __('validation.comments.body_required'),
-                'body.string' => __('validation.comments.body_string'),
-                'body.max' => __('validation.comments.body_max', [
-                    'max' => (int) config('souq.comments.max_length'),
-                ]),
-            ],
-            ['body' => __('validation.attributes.comment')],
-        )->validate();
+        try {
+            $validated = Validator::make(
+                ['body' => $body],
+                ['body' => ['required', 'string', 'max:'.(int) config('souq.comments.max_length')]],
+                [
+                    'body.required' => __('validation.comments.body_required'),
+                    'body.string' => __('validation.comments.body_string'),
+                    'body.max' => __('validation.comments.body_max', [
+                        'max' => (int) config('souq.comments.max_length'),
+                    ]),
+                ],
+                ['body' => __('validation.attributes.comment')],
+            )->validate();
 
-        Gate::forUser($user)->authorize('create', [Comment::class, $post]);
-        $createComment->handle($user, $post, $validated['body']);
+            Gate::forUser($user)->authorize('create', [Comment::class, $post]);
+            $comment = $createComment->handle($user, $post, $validated['body']);
+        } catch (ValidationException $exception) {
+            if ($request->expectsJson()) {
+                throw $exception;
+            }
+
+            throw $exception->redirectTo(route('home').'#post-'.$post->getKey().'-comments');
+        }
+
+        if ($request->expectsJson()) {
+            $comment->load(['user:id,name,avatar_path', 'post:id,user_id']);
+
+            return response()->json([
+                'html' => view('posts._comment-item', compact('comment'))->render(),
+                'count' => $post->comments()->visible()->count(),
+            ]);
+        }
 
         return redirect()
-            ->to(route('posts.show', $post).'#comments')
+            ->to(route('home').'#post-'.$post->getKey().'-comments')
             ->with('status', __('ui.comment_added'));
     }
 
-    public function destroy(Request $request, Comment $comment, DeleteComment $deleteComment): RedirectResponse
+    public function destroy(Request $request, Comment $comment, DeleteComment $deleteComment): RedirectResponse|JsonResponse
     {
         $user = $request->user();
         abort_unless($user instanceof User, 403);
+        $postId = $comment->post_id;
 
         $deleteComment->handle($user, $comment);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'deleted' => true,
+                'count' => Comment::query()->visible()->where('post_id', $postId)->count(),
+            ]);
+        }
 
         return back()->with('status', __('ui.comment_deleted'));
     }

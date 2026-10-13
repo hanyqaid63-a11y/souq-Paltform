@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\PostStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\Post;
 use App\Models\User;
 use App\Support\AccessLogger;
 use Illuminate\Http\RedirectResponse;
@@ -14,8 +16,21 @@ use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
 {
-    public function create(): View
+    public function create(Request $request): View
     {
+        $commentPostId = filter_var($request->query('comment_post'), FILTER_VALIDATE_INT);
+
+        if (is_int($commentPostId) && $commentPostId > 0) {
+            $post = Post::query()
+                ->where('status', PostStatus::Published->value)
+                ->whereNotNull('published_at')
+                ->find($commentPostId);
+
+            if ($post instanceof Post) {
+                $request->session()->put('url.intended', route('home').'#post-'.$post->getKey().'-comments');
+            }
+        }
+
         return view('auth.login');
     }
 

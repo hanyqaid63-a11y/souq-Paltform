@@ -69,12 +69,24 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('comment-create', function (Request $request): Limit {
             $key = $request->user()?->getAuthIdentifier() ?? $request->ip();
+            $post = $request->route('post');
+            $postId = $post instanceof Post
+                ? $post->getKey()
+                : (is_numeric($post) ? (int) $post : null);
+            $fallbackUrl = $postId !== null
+                ? route('home').'#post-'.$postId.'-comments'
+                : url()->previous();
 
             return Limit::perMinute(5)
                 ->by('comment-create|'.$key)
-                ->response(fn (Request $request, array $headers) => back()
-                    ->withErrors(['body' => __('ui.comment_rate_limited')])
-                    ->withInput());
+                ->response(fn (Request $request, array $headers) => $request->expectsJson()
+                    ? response()->json([
+                        'message' => __('ui.comment_rate_limited'),
+                        'errors' => ['body' => [__('ui.comment_rate_limited')]],
+                    ], 429, $headers)
+                    : redirect($fallbackUrl)
+                        ->withErrors(['body' => __('ui.comment_rate_limited')])
+                        ->withInput());
         });
     }
 }

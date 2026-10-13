@@ -26,6 +26,10 @@ class EnforceUnblockedUser
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
+            if ($request->expectsJson()) {
+                return response()->json(['message' => __('ui.account_suspended')], 403);
+            }
+
             return redirect()
                 ->route('login')
                 ->withErrors(['email' => __('ui.account_suspended')]);

@@ -121,3 +121,188 @@ if (galleryDialog instanceof HTMLDialogElement) {
         }
     });
 }
+
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+
+const updateCommentCount = (card, count) => {
+    const counter = card.querySelector('[data-comment-count]');
+    if (counter) counter.textContent = String(count);
+};
+
+const setCommentError = (container, message) => {
+    const error = container.querySelector('[data-comments-load-error]');
+    if (!error) return;
+
+    error.textContent = message || '';
+    error.classList.toggle('hidden', !message);
+};
+
+const readJson = async (response) => {
+    const payload = await response.json();
+
+    if (!response.ok) {
+        const message = payload.errors?.body?.[0] || payload.message || 'تعذر تنفيذ الطلب.';
+        throw new Error(message);
+    }
+
+    return payload;
+};
+
+const fetchCommentPage = async (panel, page, replace = false) => {
+    const card = panel.closest('[data-post-card]');
+    const toggle = card?.querySelector('[data-comments-toggle]');
+    const list = panel.querySelector('[data-comment-list]');
+    const loadMore = panel.querySelector('[data-comments-more]');
+
+    if (!card || !toggle || !list || !loadMore) return;
+
+    const url = new URL(toggle.dataset.commentsUrl, window.location.href);
+    url.searchParams.set('page', String(page));
+    list.setAttribute('aria-busy', 'true');
+    loadMore.disabled = true;
+    setCommentError(panel, '');
+
+    try {
+        const response = await fetch(url, {
+            headers: { Accept: 'application/json' },
+            credentials: 'same-origin',
+        });
+        const payload = await readJson(response);
+        const template = document.createElement('template');
+        template.innerHTML = payload.html;
+        const wrapper = template.content.querySelector('[data-comment-fragment]');
+
+        if (!wrapper) throw new Error('تعذر تحميل التعليقات.');
+
+        if (replace) list.replaceChildren();
+        list.querySelector('[data-comment-empty]')?.remove();
+        Array.from(wrapper.children).forEach((item) => list.append(item));
+        panel.dataset.commentsLoaded = 'true';
+        panel.dataset.nextPage = payload.next_page ? String(payload.next_page) : '';
+        panel.dataset.hasMore = payload.has_more ? 'true' : 'false';
+        loadMore.hidden = !payload.has_more;
+    } catch (error) {
+        setCommentError(panel, error.message);
+    } finally {
+        list.setAttribute('aria-busy', 'false');
+        loadMore.disabled = false;
+    }
+};
+
+document.querySelectorAll('[data-comment-input]').forEach((input) => {
+    const form = input.closest('[data-comment-form]');
+    const counter = form?.querySelector('[data-comment-counter]');
+
+    const resizeAndCount = () => {
+        input.style.height = 'auto';
+        input.style.height = `${Math.min(input.scrollHeight, 144)}px`;
+        if (counter) counter.textContent = `${Array.from(input.value).length} / ${input.maxLength}`;
+    };
+
+    input.addEventListener('input', resizeAndCount);
+    resizeAndCount();
+});
+
+document.addEventListener('click', async (event) => {
+    const toggle = event.target.closest('[data-comments-toggle]');
+    if (toggle instanceof HTMLAnchorElement) {
+        const card = toggle.closest('[data-post-card]');
+        const panel = card?.querySelector('[data-inline-comments]');
+
+        if (!card || !panel) return;
+
+        event.preventDefault();
+        const expanded = toggle.getAttribute('aria-expanded') === 'true';
+        toggle.setAttribute('aria-expanded', (!expanded).toString());
+        panel.hidden = expanded;
+
+        if (!expanded && panel.dataset.commentsLoaded !== 'true') {
+            await fetchCommentPage(panel, 1, true);
+        }
+
+        return;
+    }
+
+    const loadMore = event.target.closest('[data-comments-more]');
+    if (loadMore instanceof HTMLButtonElement) {
+        const panel = loadMore.closest('[data-inline-comments]');
+        if (panel && panel.dataset.nextPage) {
+            await fetchCommentPage(panel, Number(panel.dataset.nextPage));
+        }
+    }
+});
+
+document.addEventListener('submit', async (event) => {
+    const form = event.target;
+
+    if (form instanceof HTMLFormElement && form.matches('[data-comment-form]')) {
+        const panel = form.closest('[data-inline-comments]');
+        if (!panel) return;
+
+        event.preventDefault();
+        const submitButton = form.querySelector('button[type="submit"]');
+        if (submitButton) submitButton.disabled = true;
+        const formError = form.querySelector('[data-comment-error]');
+        if (formError) formError.textContent = '';
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken || '',
+                },
+                credentials: 'same-origin',
+                body: new FormData(form),
+            });
+            const payload = await readJson(response);
+            const card = panel.closest('[data-post-card]');
+            const list = panel.querySelector('[data-comment-list]');
+            const template = document.createElement('template');
+            template.innerHTML = payload.html;
+            const comment = template.content.querySelector('[data-comment-id]');
+
+            if (!card || !list || !comment) throw new Error('تعذر إضافة التعليق.');
+
+            list.querySelector('[data-comment-empty]')?.remove();
+            list.prepend(comment);
+            panel.dataset.commentsLoaded = 'true';
+            form.reset();
+            form.querySelector('[data-comment-input]')?.dispatchEvent(new Event('input', { bubbles: true }));
+            updateCommentCount(card, payload.count);
+            setCommentError(panel, '');
+        } catch (error) {
+            if (formError) formError.textContent = error.message;
+        } finally {
+            if (submitButton) submitButton.disabled = false;
+        }
+
+        return;
+    }
+
+    if (!(form instanceof HTMLFormElement) || !form.matches('[data-comment-delete-form]')) return;
+
+    const comment = form.closest('[data-comment-id]');
+    const panel = form.closest('[data-inline-comments]');
+    if (!comment || !panel) return;
+
+    event.preventDefault();
+
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken || '',
+            },
+            credentials: 'same-origin',
+            body: new FormData(form),
+        });
+        const payload = await readJson(response);
+        const card = panel.closest('[data-post-card]');
+        comment.remove();
+        if (card) updateCommentCount(card, payload.count);
+    } catch (error) {
+        setCommentError(panel, error.message);
+    }
+});

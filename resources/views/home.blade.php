@@ -48,6 +48,8 @@
             </nav>
         </header>
 
+        <p class="px-1 text-xs text-slate-500">{{ __('ui.contact_click_recorded_note') }}</p>
+
         @forelse ($posts as $post)
             @php
                 $images = $post->images;
@@ -87,7 +89,7 @@
 
                 @if ($visibleImages->isNotEmpty())
                     <div @class([
-                        'grid gap-1 overflow-hidden bg-black/20',
+                        'mx-4 mb-3 grid gap-1 overflow-hidden rounded-3xl bg-black/20',
                         'grid-cols-1' => $imageCount === 1,
                         'grid-cols-2' => $imageCount > 1,
                     ]) data-post-gallery>
@@ -123,25 +125,7 @@
                     </div>
                 @endif
 
-                @if (! auth()->check() || auth()->id() !== $post->user_id)
-                    <div class="space-y-2 border-t border-slate-700 px-5 py-4 sm:px-6">
-                        <form method="POST" action="{{ route('posts.contact', $post) }}" target="_blank" rel="noopener noreferrer">
-                            @csrf
-                            <button type="submit" formtarget="_blank" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-3 font-bold text-[#062b17] transition hover:bg-[#51df83] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#86efac]">
-                                <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 fill-current">
-                                    <path d="M12.04 2a9.87 9.87 0 0 0-8.47 14.95L2 22l5.2-1.36A9.93 9.93 0 1 0 12.04 2Zm0 18.02a8.06 8.06 0 0 1-4.11-1.12l-.3-.18-3.08.8.82-3-.2-.31a8.1 8.1 0 1 1 6.87 3.81Zm4.44-6.07c-.24-.12-1.43-.7-1.65-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1.02-.38-1.94-1.2-.72-.64-1.2-1.43-1.34-1.67-.14-.24-.02-.37.1-.49.11-.11.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.2-.47-.4-.4-.54-.4h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.69 2.58 4.1 3.62.57.25 1.02.4 1.37.52.58.18 1.1.16 1.51.1.46-.07 1.43-.58 1.63-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28Z"/>
-                                </svg>
-                                {{ __('ui.contact_via_whatsapp') }}
-                            </button>
-                        </form>
-                        <p class="text-center text-xs text-slate-500">{{ __('ui.contact_click_recorded_note') }}</p>
-                    </div>
-                @endif
-                <div class="border-t border-slate-700 px-5 py-3 sm:px-6">
-                    <a href="{{ route('posts.show', $post) }}#comments" class="text-sm font-semibold text-[#e3c96f] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
-                        {{ __('ui.post_comments', ['count' => $post->visible_comments_count]) }}
-                    </a>
-                </div>
+                @include('posts._post-actions', ['post' => $post, 'inlineComments' => true])
             </article>
         @empty
             <div class="rounded-3xl border border-slate-700 bg-[#101b2a] p-10 text-center text-slate-300">

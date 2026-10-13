@@ -32,7 +32,7 @@ class CommentsFeatureTest extends TestCase
                 'removed_at' => now()->toDateTimeString(),
                 'removal_reason' => 'forged',
             ])
-            ->assertRedirect('/posts/'.$post->id.'#comments');
+            ->assertRedirect(route('home').'#post-'.$post->id.'-comments');
 
         $this->assertDatabaseHas('comments', [
             'post_id' => $post->id,
@@ -50,6 +50,216 @@ class CommentsFeatureTest extends TestCase
             ->assertDontSee('<script>alert(1)</script>', false);
     }
 
+    public function test_json_comment_creation_returns_an_escaped_server_rendered_fragment_and_count(): void
+    {
+        $post = $this->publishedPost();
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)
+            ->postJson('/posts/'.$post->id.'/comments', ['body' => '<script>alert(1)</script>']);
+
+        $response->assertOk()->assertJsonPath('count', 1);
+        $this->assertStringContainsString('&lt;script&gt;', $response->json('html'));
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $response->json('html'));
+        $this->assertDatabaseHas('comments', [
+            'post_id' => $post->id,
+            'user_id' => $user->id,
+            'body' => '<script>alert(1)</script>',
+            'status' => CommentStatus::Visible->value,
+        ]);
+    }
+
+    public function test_json_creation_rejects_guests_and_invalid_bodies_with_arabic_responses(): void
+    {
+        $post = $this->publishedPost();
+
+        $this->postJson('/posts/'.$post->id.'/comments', ['body' => 'Guest'])
+            ->assertUnauthorized()
+            ->assertJsonPath('message', __('ui.login_to_comment'));
+
+        $user = User::factory()->create();
+        $this->actingAs($user)
+            ->postJson('/posts/'.$post->id.'/comments', ['body' => " \n "])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.body.0', __('validation.comments.body_required'));
+
+        $this->assertDatabaseCount('comments', 0);
+    }
+
+    public function test_guest_comment_login_link_sets_a_feed_return_target_for_a_published_post(): void
+    {
+        $post = $this->publishedPost();
+
+        $this->get(route('login', ['comment_post' => $post->id]))
+            ->assertOk()
+            ->assertSessionHas('url.intended', route('home').'#post-'.$post->id.'-comments');
+    }
+
+    public function test_json_creation_preserves_blocked_duplicate_daily_and_throttle_rules(): void
+    {
+        config(['souq.comments.per_day' => 2]);
+        $post = $this->publishedPost();
+        $blockedUser = User::factory()->create(['blocked_at' => now()]);
+
+        $this->actingAs($blockedUser)
+            ->postJson('/posts/'.$post->id.'/comments', ['body' => 'Blocked'])
+            ->assertForbidden()
+            ->assertJsonPath('message', __('ui.account_suspended'));
+
+        $user = User::factory()->create();
+        $this->actingAs($user)
+            ->postJson('/posts/'.$post->id.'/comments', ['body' => 'Repeat'])
+            ->assertOk();
+        $this->postJson('/posts/'.$post->id.'/comments', ['body' => 'Repeat'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.body.0', __('ui.comment_duplicate'));
+        $this->postJson('/posts/'.$post->id.'/comments', ['body' => 'Second'])
+            ->assertOk();
+        $this->postJson('/posts/'.$post->id.'/comments', ['body' => 'Third'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.body.0', __('ui.comment_daily_limit', ['limit' => 2]));
+    }
+
+    public function test_json_throttle_returns_a_localized_429_response(): void
+    {
+        $post = $this->publishedPost();
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $this->postJson('/posts/'.$post->id.'/comments', ['body' => 'JSON '.$attempt])->assertOk();
+        }
+
+        $this->postJson('/posts/'.$post->id.'/comments', ['body' => 'JSON six'])
+            ->assertTooManyRequests()
+            ->assertJsonPath('message', __('ui.comment_rate_limited'));
+    }
+
+    public function test_normal_comment_validation_redirects_to_the_feed_card_anchor(): void
+    {
+        $post = $this->publishedPost();
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('posts.comments.store', $post), ['body' => ' '])
+            ->assertRedirect(route('home').'#post-'.$post->id.'-comments')
+            ->assertSessionHasErrors(['body']);
+    }
+
+    public function test_json_comment_deletion_obeys_author_and_post_owner_policy(): void
+    {
+        $owner = User::factory()->create();
+        $author = User::factory()->create();
+        $other = User::factory()->create();
+        $post = $this->publishedPost($owner);
+        $comment = Comment::factory()->for($post)->for($author)->create();
+
+        $this->actingAs($other)
+            ->deleteJson(route('comments.destroy', $comment))
+            ->assertForbidden();
+        $this->assertModelExists($comment);
+
+        $this->actingAs($author)
+            ->deleteJson(route('comments.destroy', $comment))
+            ->assertOk()
+            ->assertJsonPath('deleted', true)
+            ->assertJsonPath('count', 0);
+        $this->assertModelMissing($comment);
+
+        $ownerComment = Comment::factory()->for($post)->for($author)->create();
+        $this->actingAs($owner)
+            ->deleteJson(route('comments.destroy', $ownerComment))
+            ->assertOk()
+            ->assertJsonPath('deleted', true);
+        $this->assertModelMissing($ownerComment);
+    }
+
+    public function test_feed_card_has_the_contact_comment_and_empty_action_slots(): void
+    {
+        $post = $this->publishedPost();
+        Comment::factory()->for($post)->create();
+
+        $response = $this->get(route('home'));
+
+        $response->assertOk()
+            ->assertSee('aria-label="'.__('ui.contact_via_whatsapp').'"', false)
+            ->assertSee('title="'.__('ui.contact_via_whatsapp').'"', false)
+            ->assertSee('formtarget="_blank"', false)
+            ->assertSee('rel="noopener noreferrer"', false)
+            ->assertSee('data-comments-toggle', false)
+            ->assertSee('aria-expanded="false"', false)
+            ->assertSee('aria-controls="post-'.$post->id.'-comments"', false)
+            ->assertSee('<span data-comment-count>1</span>', false)
+            ->assertDontSee('data-action="like"', false)
+            ->assertDontSee('data-action="share"', false);
+
+        $this->assertSame(1, substr_count((string) $response->getContent(), __('ui.contact_click_recorded_note')));
+    }
+
+    public function test_comment_fragment_returns_five_then_ten_visible_comments(): void
+    {
+        $post = $this->publishedPost();
+
+        for ($index = 0; $index < 17; $index++) {
+            Comment::factory()->for($post)->create([
+                'body' => sprintf('Fragment comment %02d', $index),
+                'created_at' => now()->subMinutes($index),
+            ]);
+        }
+        Comment::factory()->for($post)->create([
+            'body' => 'Removed fragment comment',
+            'status' => CommentStatus::Removed,
+        ]);
+
+        $firstPage = $this->getJson('/posts/'.$post->id.'/comments?page=1')
+            ->assertOk()
+            ->assertJsonPath('page', 1)
+            ->assertJsonPath('has_more', true)
+            ->assertJsonPath('next_page', 2);
+        $firstHtml = $firstPage->json('html');
+        $this->assertStringContainsString('Fragment comment 00', $firstHtml);
+        $this->assertStringContainsString('Fragment comment 04', $firstHtml);
+        $this->assertStringNotContainsString('Fragment comment 05', $firstHtml);
+        $this->assertStringNotContainsString('Removed fragment comment', $firstHtml);
+
+        $secondPage = $this->getJson('/posts/'.$post->id.'/comments?page=2')
+            ->assertOk()
+            ->assertJsonPath('page', 2)
+            ->assertJsonPath('has_more', true)
+            ->assertJsonPath('next_page', 3);
+        $secondHtml = $secondPage->json('html');
+        $this->assertStringContainsString('Fragment comment 05', $secondHtml);
+        $this->assertStringContainsString('Fragment comment 14', $secondHtml);
+        $this->assertStringNotContainsString('Fragment comment 15', $secondHtml);
+
+        $thirdPage = $this->getJson('/posts/'.$post->id.'/comments?page=3')
+            ->assertOk()
+            ->assertJsonPath('has_more', false)
+            ->assertJsonPath('next_page', null);
+        $this->assertStringContainsString('Fragment comment 16', $thirdPage->json('html'));
+
+        $this->get('/posts/'.$post->id.'/comments?page=1')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/html; charset=UTF-8')
+            ->assertSee('data-comment-fragment', false);
+    }
+
+    public function test_fragment_query_count_is_bounded_by_the_requested_page(): void
+    {
+        $post = $this->publishedPost();
+        Comment::factory()->count(40)->for($post)->create();
+
+        $queries = [];
+        DB::listen(function (QueryExecuted $query) use (&$queries): void {
+            $queries[] = $query->sql;
+        });
+
+        $this->getJson('/posts/'.$post->id.'/comments?page=1')
+            ->assertOk()
+            ->assertJsonPath('has_more', true);
+
+        $this->assertLessThanOrEqual(4, count($queries));
+    }
+
     public function test_guest_is_redirected_to_login_and_returned_to_the_post(): void
     {
         $post = $this->publishedPost();
@@ -57,12 +267,12 @@ class CommentsFeatureTest extends TestCase
 
         $this->post(route('posts.comments.store', $post), ['body' => 'Guest comment'])
             ->assertRedirect(route('login'))
-            ->assertSessionHas('url.intended', route('posts.show', $post).'#comments');
+            ->assertSessionHas('url.intended', route('home').'#post-'.$post->id.'-comments');
 
         $this->post(route('login'), [
             'email' => $user->email,
             'password' => 'CorrectHorse42!',
-        ])->assertRedirect(route('posts.show', $post).'#comments');
+        ])->assertRedirect(route('home').'#post-'.$post->id.'-comments');
 
         $this->assertDatabaseCount('comments', 0);
     }
@@ -78,6 +288,7 @@ class CommentsFeatureTest extends TestCase
             $this->post(route('posts.comments.store', $post), ['body' => 'Not allowed'])
                 ->assertNotFound();
             $this->get(route('posts.show', $post))->assertNotFound();
+            $this->getJson('/posts/'.$post->id.'/comments')->assertNotFound();
         }
 
         $this->assertDatabaseCount('comments', 0);
@@ -90,7 +301,7 @@ class CommentsFeatureTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('posts.comments.store', $post), ['body' => " \0\x01hello\tworld\r\nnext\x7f "])
-            ->assertRedirect(route('posts.show', $post).'#comments');
+            ->assertRedirect(route('home').'#post-'.$post->id.'-comments');
 
         $this->assertDatabaseHas('comments', [
             'post_id' => $post->id,
@@ -137,14 +348,14 @@ class CommentsFeatureTest extends TestCase
         $this->actingAs($user);
 
         $this->post(route('posts.comments.store', $post), ['body' => 'Repeated text'])
-            ->assertRedirect(route('posts.show', $post).'#comments');
+            ->assertRedirect(route('home').'#post-'.$post->id.'-comments');
         $this->from(route('posts.show', $post))
             ->post(route('posts.comments.store', $post), ['body' => 'Repeated text'])
             ->assertSessionHasErrors(['body' => __('ui.comment_duplicate')]);
 
         $this->travel(11)->minutes();
         $this->post(route('posts.comments.store', $post), ['body' => 'Repeated text'])
-            ->assertRedirect(route('posts.show', $post).'#comments');
+            ->assertRedirect(route('home').'#post-'.$post->id.'-comments');
 
         $this->assertDatabaseCount('comments', 2);
     }
@@ -158,16 +369,16 @@ class CommentsFeatureTest extends TestCase
         $this->actingAs($user);
 
         $this->post(route('posts.comments.store', $post), ['body' => 'First'])
-            ->assertRedirect(route('posts.show', $post).'#comments');
+            ->assertRedirect(route('home').'#post-'.$post->id.'-comments');
         $this->post(route('posts.comments.store', $post), ['body' => 'Second'])
-            ->assertRedirect(route('posts.show', $post).'#comments');
+            ->assertRedirect(route('home').'#post-'.$post->id.'-comments');
         $this->from(route('posts.show', $post))
             ->post(route('posts.comments.store', $post), ['body' => 'Third'])
             ->assertSessionHasErrors(['body' => __('ui.comment_daily_limit', ['limit' => 2])]);
 
         $this->travelTo('2026-10-13 21:01:00');
         $this->post(route('posts.comments.store', $post), ['body' => 'New Cairo day'])
-            ->assertRedirect(route('posts.show', $post).'#comments');
+            ->assertRedirect(route('home').'#post-'.$post->id.'-comments');
 
         $this->assertDatabaseCount('comments', 3);
     }
@@ -180,7 +391,7 @@ class CommentsFeatureTest extends TestCase
 
         for ($attempt = 1; $attempt <= 5; $attempt++) {
             $this->post(route('posts.comments.store', $post), ['body' => 'Comment '.$attempt])
-                ->assertRedirect(route('posts.show', $post).'#comments');
+                ->assertRedirect(route('home').'#post-'.$post->id.'-comments');
         }
 
         $this->from(route('posts.show', $post))
@@ -219,6 +430,7 @@ class CommentsFeatureTest extends TestCase
     {
         $comment = Comment::factory()->create();
 
+        $this->deleteJson(route('comments.destroy', $comment))->assertUnauthorized();
         $this->delete(route('comments.destroy', $comment))->assertRedirect(route('login'));
 
         $this->assertModelExists($comment);
@@ -238,6 +450,23 @@ class CommentsFeatureTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee(__('ui.post_comments', ['count' => 1]));
+
+        $this->assertLessThanOrEqual(4, count($queries));
+    }
+
+    public function test_feed_query_count_stays_bounded_with_many_posts_and_comments(): void
+    {
+        for ($postIndex = 0; $postIndex < 20; $postIndex++) {
+            $post = $this->publishedPost();
+            Comment::factory()->count(8)->for($post)->create();
+        }
+
+        $queries = [];
+        DB::listen(function (QueryExecuted $query) use (&$queries): void {
+            $queries[] = $query->sql;
+        });
+
+        $this->get(route('home'))->assertOk();
 
         $this->assertLessThanOrEqual(4, count($queries));
     }
