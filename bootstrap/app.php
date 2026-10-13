@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnforceUnblockedUser;
+use App\Http\Middleware\SetSupervisorSessionCookie;
 use App\Http\Middleware\TrackLastSeen;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -14,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prependToGroup('web', SetSupervisorSessionCookie::class);
         $middleware->appendToGroup('web', [
             EnforceUnblockedUser::class,
             TrackLastSeen::class,

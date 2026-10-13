@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ class TrackLastSeen
     {
         $user = $request->user();
 
-        if ($user !== null) {
+        if ($user instanceof User) {
             $now = now();
             $cutoff = $now->copy()->subSeconds(60);
 

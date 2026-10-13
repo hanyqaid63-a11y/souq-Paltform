@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Widgets\UserStatsOverview;
 use App\Http\Middleware\SetSupervisorLocale;
+use App\Http\Middleware\SetSupervisorSessionCookie;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -29,6 +30,7 @@ class SupervisorPanelProvider extends PanelProvider
             ->default()
             ->id('supervisor')
             ->path('supervisor')
+            ->authGuard('admin')
             ->login()
             ->colors([
                 'primary' => Color::Amber,
@@ -45,6 +47,7 @@ class SupervisorPanelProvider extends PanelProvider
                 FilamentInfoWidget::class,
             ])
             ->middleware([
+                SetSupervisorSessionCookie::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
