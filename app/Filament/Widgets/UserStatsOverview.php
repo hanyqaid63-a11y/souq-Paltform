@@ -34,6 +34,12 @@ class UserStatsOverview extends StatsOverviewWidget
         $uniqueContactUsersStart = $now
             ->copy()
             ->subDays((int) config('souq.contact_tracking.unique_clickers_days'));
+        $commentsTodayStart = $now
+            ->copy()
+            ->setTimezone((string) config('souq.comments.today_timezone'))
+            ->startOfDay()
+            ->setTimezone((string) config('app.timezone'));
+        $commentsSevenDaysStart = $now->copy()->subDays((int) config('souq.comments.last_7_days'));
         $counts = DB::table('users')
             ->where('is_admin', false)
             ->selectRaw('COUNT(*) AS total_accounts')
@@ -70,6 +76,18 @@ class UserStatsOverview extends StatsOverviewWidget
             ->where('is_admin', false)
             ->online()
             ->count();
+        $commentCounts = DB::table('comments')
+            ->where('created_at', '>=', min($commentsTodayStart, $commentsSevenDaysStart))
+            ->where('created_at', '<=', $now)
+            ->selectRaw(
+                'COALESCE(SUM(CASE WHEN created_at >= ? AND created_at <= ? THEN 1 ELSE 0 END), 0) AS comments_today',
+                [$commentsTodayStart, $now],
+            )
+            ->selectRaw(
+                'COALESCE(SUM(CASE WHEN created_at >= ? AND created_at <= ? THEN 1 ELSE 0 END), 0) AS comments_seven_days',
+                [$commentsSevenDaysStart, $now],
+            )
+            ->first();
 
         return [
             Stat::make('Total accounts', (int) $counts->total_accounts),
@@ -98,6 +116,11 @@ class UserStatsOverview extends StatsOverviewWidget
             Stat::make(
                 'Unique users who tried to contact (last '.(int) config('souq.contact_tracking.unique_clickers_days').' days)',
                 (int) $contactCounts->unique_contact_users,
+            ),
+            Stat::make('Comments today', (int) $commentCounts->comments_today),
+            Stat::make(
+                'Comments, last '.(int) config('souq.comments.last_7_days').' days',
+                (int) $commentCounts->comments_seven_days,
             ),
         ];
     }

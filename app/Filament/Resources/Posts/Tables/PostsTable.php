@@ -49,6 +49,10 @@ class PostsTable
                     ->label('Unique interested users')
                     ->numeric()
                     ->sortable(),
+                TextColumn::make('visible_comments_count')
+                    ->label('Comments')
+                    ->numeric()
+                    ->sortable(),
                 TextColumn::make('status')
                     ->label('Status')
                     ->state(fn (Post $record): string => $record->status->value)

@@ -137,6 +137,11 @@
                         <p class="text-center text-xs text-slate-500">{{ __('ui.contact_click_recorded_note') }}</p>
                     </div>
                 @endif
+                <div class="border-t border-slate-700 px-5 py-3 sm:px-6">
+                    <a href="{{ route('posts.show', $post) }}#comments" class="text-sm font-semibold text-[#e3c96f] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
+                        {{ __('ui.post_comments', ['count' => $post->visible_comments_count]) }}
+                    </a>
+                </div>
             </article>
         @empty
             <div class="rounded-3xl border border-slate-700 bg-[#101b2a] p-10 text-center text-slate-300">

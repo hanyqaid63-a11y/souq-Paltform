@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreatePost;
 use App\Actions\DeletePost;
+use App\Enums\CommentStatus;
+use App\Enums\PostStatus;
 use App\Http\Requests\StorePostRequest;
 use App\Models\Post;
 use App\Models\PostContactClick;
@@ -14,6 +16,29 @@ use Illuminate\View\View;
 
 class PostController extends Controller
 {
+    public function show(Post $post, Request $request): View
+    {
+        abort_unless($post->status === PostStatus::Published && $post->published_at !== null, 404);
+
+        if ($request->user() === null && ! $request->session()->has('url.intended')) {
+            $request->session()->put('url.intended', route('posts.show', $post));
+        }
+
+        $post->load(['user:id,name,avatar_path', 'images:id,post_id,path,width,height,size_bytes,sort_order']);
+        $post->loadCount([
+            'comments as visible_comments_count' => fn ($query) => $query
+                ->where('status', CommentStatus::Visible->value),
+        ]);
+        $comments = $post->comments()
+            ->visible()
+            ->with(['user:id,name,avatar_path', 'post:id,user_id'])
+            ->latest('created_at')
+            ->latest('id')
+            ->paginate(20);
+
+        return view('posts.show', compact('post', 'comments'));
+    }
+
     public function create(): View
     {
         return view('posts.create');

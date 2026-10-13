@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Models\Comment;
 use App\Models\Post;
 use App\Models\PostContactClick;
 use App\Models\User;
+use App\Policies\CommentPolicy;
 use App\Policies\PostContactClickPolicy;
 use App\Policies\PostPolicy;
 use App\Policies\UserPolicy;
@@ -41,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Post::class, PostPolicy::class);
         Gate::policy(PostContactClick::class, PostContactClickPolicy::class);
+        Gate::policy(Comment::class, CommentPolicy::class);
 
         RateLimiter::for('login', function (Request $request): Limit {
             $email = $request->input('email');
@@ -63,5 +66,15 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('post-contact', fn (Request $request): Limit => Limit::perMinute(20)
             ->by('post-contact|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+
+        RateLimiter::for('comment-create', function (Request $request): Limit {
+            $key = $request->user()?->getAuthIdentifier() ?? $request->ip();
+
+            return Limit::perMinute(5)
+                ->by('comment-create|'.$key)
+                ->response(fn (Request $request, array $headers) => back()
+                    ->withErrors(['body' => __('ui.comment_rate_limited')])
+                    ->withInput());
+        });
     }
 }

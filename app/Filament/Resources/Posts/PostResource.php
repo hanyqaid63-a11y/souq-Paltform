@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Posts;
 use App\Enums\PostStatus;
 use App\Filament\Resources\Posts\Pages\ListPosts;
 use App\Filament\Resources\Posts\Pages\ViewPost;
+use App\Filament\Resources\Posts\RelationManagers\CommentsRelationManager;
 use App\Filament\Resources\Posts\Schemas\PostInfolist;
 use App\Filament\Resources\Posts\Tables\PostsTable;
 use App\Models\Post;
@@ -50,6 +51,9 @@ class PostResource extends Resource
             ->with(['user:id,name', 'images:id,post_id,path,width,height,size_bytes,sort_order'])
             ->withCount('images')
             ->withCount('contactClicks')
+            ->withCount([
+                'comments as visible_comments_count' => fn ($query) => $query->where('status', 'visible'),
+            ])
             ->addSelect([
                 'unique_contact_users_count' => PostContactClick::query()
                     ->selectRaw('COUNT(DISTINCT clicker_id)')
@@ -60,6 +64,11 @@ class PostResource extends Resource
     public static function canCreate(): bool
     {
         return false;
+    }
+
+    public static function getRelations(): array
+    {
+        return [CommentsRelationManager::class];
     }
 
     public static function canEdit(Model $record): bool

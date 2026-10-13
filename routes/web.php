@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\CommentController;
 use App\Http\Controllers\HomeFeedController;
 use App\Http\Controllers\PostContactController;
 use App\Http\Controllers\PostController;
@@ -59,3 +60,12 @@ Route::middleware('auth')->group(function (): void {
         ->name('profile.cover.store');
     Route::delete('/profile/cover', [ProfileController::class, 'removeCover'])->name('profile.cover.destroy');
 });
+
+Route::get('/posts/{post}', [PostController::class, 'show'])->name('posts.show');
+Route::post('/posts/{post}/comments', [CommentController::class, 'store'])
+    ->middleware('throttle:comment-create')
+    ->name('posts.comments.store');
+
+Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])
+    ->middleware('auth')
+    ->name('comments.destroy');

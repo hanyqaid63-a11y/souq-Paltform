@@ -32,4 +32,10 @@ return [
         'today_timezone' => 'Africa/Cairo',
         'unique_clickers_days' => 7,
     ],
+    'comments' => [
+        'max_length' => 500,
+        'per_day' => 100,
+        'today_timezone' => 'Africa/Cairo',
+        'last_7_days' => 7,
+    ],
 ];
