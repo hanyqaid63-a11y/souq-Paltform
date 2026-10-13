@@ -1,6 +1,6 @@
 # Souq Platform
 
-Souq Platform is an Arabic-first Laravel web application. Its current scope includes public registration and login, owner-only post submission and management, and a supervisor-only Filament panel for market account statistics, user account management, and post review.
+Souq Platform is an Arabic-first Laravel web application. Its current scope includes public registration and login, a published-post feed with WhatsApp contact tracking, owner-only post submission and management, and a supervisor-only Filament panel for market account statistics, user account management, post review, and contact leads.
 
 The public site is Arabic and right-to-left (RTL). The supervisor panel is English and left-to-right (LTR). Public users and supervisors have separate tables, authentication guards, and session cookies: supervisors cannot sign in to the public site, and public users cannot sign in to the supervisor panel.
 
@@ -10,7 +10,7 @@ The public site is Arabic and right-to-left (RTL). The supervisor panel is Engli
 
 | URL | Method | Purpose |
 | --- | --- | --- |
-| `/` | GET | Placeholder home page. Signed-in users see a personalized welcome and logout control; guests see login and registration links. |
+| `/` | GET | Paginated feed of published posts. Guests can browse; signed-in users also see profile, post, and logout links. |
 | `/register` | GET, POST | Display and submit the Arabic account registration form. |
 | `/login` | GET, POST | Display and submit the Arabic login form. |
 | `/logout` | POST | End the signed-in session. Requires authentication. |
@@ -19,7 +19,9 @@ The public site is Arabic and right-to-left (RTL). The supervisor panel is Engli
 | `/my-posts` | GET | List the signed-in user's posts and review reasons. |
 | `/my-posts/{post}` | DELETE | Delete the signed-in user's post and its private image files. |
 | `/post-images/{postImage}` | GET | Serve published images publicly, or non-published images to their owner only. |
+| `/posts/{post}/contact` | POST | Record an authenticated click and redirect to the publisher's WhatsApp. Guests go to login and return to the feed. |
 | `/supervisor/posts` | GET | View and review the supervisor queue. Requires the admin guard. |
+| `/supervisor/contact-leads` | GET | Read-only click records with clicker contact details. Requires the admin guard. |
 
 Registration asks for:
 
@@ -66,6 +68,9 @@ The dashboard's **Market activity** widget shows counts only:
 4. New accounts in the configured recent 30-day window.
 5. Accounts active within the configured recent 7-day window.
 6. Accounts online within the configured recent 5-minute window.
+7. Posts awaiting review.
+8. Contact clicks recorded today in the configured timezone.
+9. Distinct users who tried to contact a publisher during the configured recent period.
 
 Until the manual legacy cleanup is completed, the widget excludes old user rows marked `is_admin = true` to preserve its previous counts. The time windows can be changed in `config/souq.php`. The widget refreshes every 30 seconds and calculates the figures with aggregate database queries; it does not display account names or contact details.
 
@@ -75,9 +80,19 @@ The **Users** navigation item at `/supervisor/users` gives supervisors a paginat
 
 The edit form includes optional **New password** and **Confirm new password** fields. Leave both blank to keep the current password; the stored hash is never shown or prefilled. A new password must meet Laravel's configured password defaults and match its confirmation.
 
-Supervisors can delete a public user account after confirming the action. Deletions use the database's existing constraints; related data is not forcibly removed.
+Supervisors can delete a public user account after confirming the action. Related records follow the existing foreign-key deletion behavior.
 
 Account creation through the supervisor panel is intentionally unavailable. Public registration remains the way to create accounts.
+
+### Public feed and WhatsApp contact tracking
+
+The home page shows only published posts, newest publication first, with ten posts per page. Captions are escaped and long captions can be expanded. Images are loaded lazily from the existing authorized post-image route and can be opened in the keyboard-accessible gallery.
+
+Each published post has a **تواصل عبر واتساب** button for visitors other than its author. Clicking it submits a CSRF-protected POST request; the server rechecks that the post is still published and that the clicker is not the author, records the click, and redirects to `wa.me`. The publisher's WhatsApp number is not included in the feed HTML. A small notice under the button explains that clicks are recorded.
+
+The `post_contact_clicks` table stores only the post, clicker, publisher, and click timestamp. It does not store IP addresses, user agents, or device details. Supervisors can review clicker identities in the read-only **Contact leads** panel. Authors see only total clicks and distinct interested-user counts for their own published posts; they never see who clicked.
+
+Supervisor dashboard contact statistics use the configurable `souq.contact_tracking.today_timezone` (default `Africa/Cairo`) for today's click count and `souq.contact_tracking.unique_clickers_days` (default 7) for distinct clickers in the recent window.
 
 ### Account data and activity tracking
 
@@ -200,7 +215,7 @@ Inspect registered routes, including the supervisor panel:
 php artisan route:list
 ```
 
-The feature tests cover public registration and authentication, access-log capture and privacy boundaries, manual account blocking and unblocking, Arabic/RTL and English/LTR localization, supervisor/public account and session isolation, dashboard statistics, last-seen throttling, user editing and deletion, supervisor creation through Filament's command, private post-image validation and serving, owner-only post management, daily post limits, and supervisor review transitions.
+The feature tests cover public registration and authentication, access-log capture and privacy boundaries, manual account blocking and unblocking, Arabic/RTL and English/LTR localization, supervisor/public account and session isolation, dashboard statistics, last-seen throttling, user editing and deletion, supervisor creation through Filament's command, private post-image validation and serving, owner-only post management, daily post limits, supervisor review transitions, published-feed filtering and query bounds, WhatsApp contact authorization and tracking, and contact-lead privacy.
 
 ## Project structure
 
@@ -219,8 +234,11 @@ The feature tests cover public registration and authentication, access-log captu
 | `app/Filament/Widgets/UserStatsOverview.php` | Aggregate market activity dashboard widget. |
 | `app/Filament/Resources/Users/` | Supervisor account list, details, edit form, table, and actions. |
 | `app/Filament/Resources/Posts/` | Supervisor-only post review queue and detail page. |
+| `app/Filament/Resources/PostContactClicks/` | Supervisor-only, read-only contact-leads table. |
+| `app/Actions/ContactPost.php` | Locked eligibility checks, click recording, and safe WhatsApp URL construction. |
+| `app/Models/PostContactClick.php` | Contact-click records and post, clicker, and publisher relationships. |
 | `app/Support/SecureImageStore.php` | Header/content validation, GD WebP re-encoding, and private post-image storage. |
-| `resources/views/` | Arabic/RTL public pages, post creation and own-posts page, and layout. |
+| `resources/views/` | Arabic/RTL public feed, post creation and own-posts pages, and layout. |
 | `resources/css/`, `resources/js/` | Vite frontend entry points and styles. |
 | `database/migrations/` | Core and additive database schema migrations. |
 | `database/factories/` | Test and development user factory. |
@@ -228,4 +246,4 @@ The feature tests cover public registration and authentication, access-log captu
 
 ## Scope
 
-The public home page remains a placeholder rather than a marketplace feed. Public post submission and supervisor review are implemented, but there is no public feed, listings, messaging, additional roles or permissions, or social login.
+The public feed and contact-click tracking are implemented. There is no marketplace listing/search system, in-app messaging, public user-profile browsing, additional roles or permissions, or social login.

@@ -8,6 +8,7 @@ use App\Filament\Resources\Posts\Pages\ViewPost;
 use App\Filament\Resources\Posts\Schemas\PostInfolist;
 use App\Filament\Resources\Posts\Tables\PostsTable;
 use App\Models\Post;
+use App\Models\PostContactClick;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -47,7 +48,13 @@ class PostResource extends Resource
     {
         return parent::getEloquentQuery()
             ->with(['user:id,name', 'images:id,post_id,path,width,height,size_bytes,sort_order'])
-            ->withCount('images');
+            ->withCount('images')
+            ->withCount('contactClicks')
+            ->addSelect([
+                'unique_contact_users_count' => PostContactClick::query()
+                    ->selectRaw('COUNT(DISTINCT clicker_id)')
+                    ->whereColumn('post_contact_clicks.post_id', 'posts.id'),
+            ]);
     }
 
     public static function canCreate(): bool

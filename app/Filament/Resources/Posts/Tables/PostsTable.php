@@ -41,6 +41,14 @@ class PostsTable
                     ->label('Images')
                     ->numeric()
                     ->sortable(),
+                TextColumn::make('contact_clicks_count')
+                    ->label('Contact clicks')
+                    ->numeric()
+                    ->sortable(),
+                TextColumn::make('unique_contact_users_count')
+                    ->label('Unique interested users')
+                    ->numeric()
+                    ->sortable(),
                 TextColumn::make('status')
                     ->label('Status')
                     ->state(fn (Post $record): string => $record->status->value)

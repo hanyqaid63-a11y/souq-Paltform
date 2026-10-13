@@ -26,6 +26,14 @@ class UserStatsOverview extends StatsOverviewWidget
         $newAccountsSevenDaysStart = $now->copy()->subDays((int) config('souq.stats.new_accounts_7_days'));
         $newAccountsThirtyDaysStart = $now->copy()->subDays((int) config('souq.stats.new_accounts_30_days'));
         $activeStart = $now->copy()->subDays((int) config('souq.stats.active_user_days'));
+        $contactTodayStart = $now
+            ->copy()
+            ->setTimezone((string) config('souq.contact_tracking.today_timezone'))
+            ->startOfDay()
+            ->setTimezone((string) config('app.timezone'));
+        $uniqueContactUsersStart = $now
+            ->copy()
+            ->subDays((int) config('souq.contact_tracking.unique_clickers_days'));
         $counts = DB::table('users')
             ->where('is_admin', false)
             ->selectRaw('COUNT(*) AS total_accounts')
@@ -44,6 +52,18 @@ class UserStatsOverview extends StatsOverviewWidget
             ->selectRaw(
                 'COALESCE(SUM(CASE WHEN last_seen_at >= ? AND last_seen_at <= ? THEN 1 ELSE 0 END), 0) AS active_users',
                 [$activeStart, $now],
+            )
+            ->first();
+        $contactCounts = DB::table('post_contact_clicks')
+            ->where('created_at', '>=', min($contactTodayStart, $uniqueContactUsersStart))
+            ->where('created_at', '<=', $now)
+            ->selectRaw(
+                'COALESCE(SUM(CASE WHEN created_at >= ? AND created_at <= ? THEN 1 ELSE 0 END), 0) AS contact_clicks_today',
+                [$contactTodayStart, $now],
+            )
+            ->selectRaw(
+                'COUNT(DISTINCT CASE WHEN created_at >= ? AND created_at <= ? THEN clicker_id END) AS unique_contact_users',
+                [$uniqueContactUsersStart, $now],
             )
             ->first();
         $onlineUsers = User::query()
@@ -73,6 +93,11 @@ class UserStatsOverview extends StatsOverviewWidget
             Stat::make(
                 'Posts awaiting review',
                 Post::query()->where('status', PostStatus::Pending->value)->count(),
+            ),
+            Stat::make('Contact clicks today', (int) $contactCounts->contact_clicks_today),
+            Stat::make(
+                'Unique users who tried to contact (last '.(int) config('souq.contact_tracking.unique_clickers_days').' days)',
+                (int) $contactCounts->unique_contact_users,
             ),
         ];
     }
