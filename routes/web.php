@@ -2,12 +2,18 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\HomeFeedController;
+use App\Http\Controllers\PostContactController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostImageController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'home')->name('home');
+Route::get('/', HomeFeedController::class)->name('home');
+
+Route::post('/posts/{post}/contact', [PostContactController::class, 'store'])
+    ->middleware('throttle:post-contact')
+    ->name('posts.contact');
 
 Route::get('/post-images/{postImage}', [PostImageController::class, 'show'])
     ->name('posts.images.show');

@@ -58,6 +58,13 @@
 
                     <p class="break-words whitespace-pre-line leading-8 text-slate-100">{{ $post->caption }}</p>
 
+                    @can('viewContactMetrics', $post)
+                        <div class="flex flex-wrap gap-x-6 gap-y-2 border-t border-slate-700 pt-4 text-sm text-slate-400" aria-label="{{ __('ui.post_contact_metrics') }}">
+                            <p>{{ __('ui.post_contact_clicks') }}: <span class="font-semibold text-slate-200">{{ $post->contact_clicks_count }}</span></p>
+                            <p>{{ __('ui.post_unique_interested_users') }}: <span class="font-semibold text-slate-200">{{ $post->unique_interested_users_count }}</span></p>
+                        </div>
+                    @endcan
+
                     @if ($post->rejection_reason)
                         <div class="rounded-xl border border-red-400/30 bg-red-950/20 p-4">
                             <h2 class="text-sm font-bold text-red-200">{{ __('ui.post_reason') }}</h2>

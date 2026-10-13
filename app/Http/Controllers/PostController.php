@@ -6,6 +6,7 @@ use App\Actions\CreatePost;
 use App\Actions\DeletePost;
 use App\Http\Requests\StorePostRequest;
 use App\Models\Post;
+use App\Models\PostContactClick;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,6 +39,12 @@ class PostController extends Controller
         $posts = Post::query()
             ->whereBelongsTo($user)
             ->with(['images', 'reviewer:id,name'])
+            ->withCount('contactClicks')
+            ->addSelect([
+                'unique_interested_users_count' => PostContactClick::query()
+                    ->selectRaw('COUNT(DISTINCT clicker_id)')
+                    ->whereColumn('post_contact_clicks.post_id', 'posts.id'),
+            ])
             ->latest('created_at')
             ->latest('id')
             ->paginate(10);
