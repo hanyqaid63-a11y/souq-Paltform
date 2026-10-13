@@ -15,11 +15,11 @@
             </p>
         @endif
 
-        <section class="overflow-hidden rounded-3xl border border-[#827847]/50 bg-[#101b2a] shadow-2xl shadow-black/30" aria-labelledby="profile-heading">
-            <div class="relative aspect-[2.7/1] min-h-36 overflow-hidden bg-gradient-to-l from-[#3c4652] via-[#263b48] to-[#78683d] sm:min-h-52">
+        <section class="rounded-3xl border border-[#827847]/50 bg-[#101b2a] shadow-2xl shadow-black/30" aria-labelledby="profile-heading">
+            <div class="relative aspect-[2.7/1] min-h-36 overflow-hidden rounded-t-3xl bg-gradient-to-l from-[#3c4652] via-[#263b48] to-[#78683d] sm:min-h-52">
                 <img id="cover-preview" src="{{ $user->cover_url ?? '' }}" data-original-src="{{ $user->cover_url ?? '' }}" alt="" class="{{ $user->cover_url ? 'block' : 'hidden' }} size-full object-cover" @if (! $user->cover_url) hidden @endif>
                 <div id="cover-placeholder" class="absolute inset-0 bg-gradient-to-br from-[#17283a] via-[#38505d] to-[#887544] {{ $user->cover_url ? 'hidden' : '' }}" @if ($user->cover_url) hidden @endif aria-hidden="true"></div>
-                <div class="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent p-3 sm:p-5">
+                <div class="absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 bg-gradient-to-b from-black/70 to-transparent p-3 sm:p-5">
                     @if (! $user->cover_path || $errors->has('cover'))
                         <form method="POST" action="{{ route('profile.cover.store') }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2" data-profile-image-form data-preview="#cover-preview" data-placeholder="#cover-placeholder" data-max-bytes="{{ config('souq.profile_image.cover_max_kb') * 1024 }}" data-max-mb="{{ config('souq.profile_image.cover_max_kb') / 1024 }}">
                             @csrf
@@ -66,7 +66,7 @@
                             <div id="avatar-placeholder" class="absolute inset-0 grid place-items-center rounded-full bg-gradient-to-br from-[#d4b85c] to-[#806e36] text-4xl font-bold text-[#101b2a] {{ $user->avatar_url ? 'hidden' : '' }}" @if ($user->avatar_url) hidden @endif aria-hidden="true">
                                 {{ mb_substr($user->name, 0, 1) }}
                             </div>
-                            <form method="POST" action="{{ route('profile.avatar.store') }}" enctype="multipart/form-data" class="absolute bottom-1 left-1" data-profile-image-form data-preview="#avatar-preview" data-placeholder="#avatar-placeholder" data-max-bytes="{{ config('souq.profile_image.avatar_max_kb') * 1024 }}" data-max-mb="{{ config('souq.profile_image.avatar_max_kb') / 1024 }}">
+                            <form method="POST" action="{{ route('profile.avatar.store') }}" enctype="multipart/form-data" class="absolute bottom-1 left-1 z-50" data-profile-image-form data-preview="#avatar-preview" data-placeholder="#avatar-placeholder" data-max-bytes="{{ config('souq.profile_image.avatar_max_kb') * 1024 }}" data-max-mb="{{ config('souq.profile_image.avatar_max_kb') / 1024 }}">
                                 @csrf
                                 <input id="avatar-file" type="file" name="avatar" accept="image/webp" class="peer sr-only" data-profile-file aria-invalid="{{ $errors->has('avatar') ? 'true' : 'false' }}" @if ($errors->has('avatar')) aria-describedby="avatar-server-error" @endif>
                                 <label for="avatar-file" class="inline-flex size-9 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-[#101b2a] text-white shadow-lg transition hover:bg-[#26394e] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#d4b85c]" aria-label="{{ __('ui.edit_avatar') }}">
@@ -75,7 +75,7 @@
                                         <circle cx="12" cy="12.5" r="3.5"/>
                                     </svg>
                                 </label>
-                                <div class="absolute start-0 top-11 z-10 hidden min-w-52 rounded-xl border border-[#334155] bg-[#101b2a] p-3 shadow-xl" data-upload-actions>
+                                <div class="absolute start-0 top-11 z-50 hidden min-w-52 rounded-xl border border-[#334155] bg-[#101b2a] p-3 shadow-xl" data-upload-actions>
                                     <div class="flex flex-wrap gap-2">
                                         <button type="submit" class="rounded-lg bg-[#d4b85c] px-3 py-2 text-xs font-bold text-[#151a20] disabled:cursor-not-allowed disabled:opacity-50" data-upload-save>
                                             {{ __('ui.save_image') }}

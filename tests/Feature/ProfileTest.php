@@ -82,6 +82,7 @@ class ProfileTest extends TestCase
         $response->assertOk()
             ->assertSee('lang="ar" dir="rtl"', false)
             ->assertSee('id="cover-placeholder"', false)
+            ->assertSee('absolute inset-x-0 top-0', false)
             ->assertSee('id="avatar-placeholder"', false)
             ->assertSee('href="#overview"', false)
             ->assertSee('href="#edit-info"', false)
