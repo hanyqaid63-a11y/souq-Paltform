@@ -1,6 +1,6 @@
 # Souq Platform
 
-Souq Platform is an Arabic-first Laravel web application. Its current scope is public registration and login, a simple authenticated home page, and a supervisor-only Filament panel for market account statistics and user account management.
+Souq Platform is an Arabic-first Laravel web application. Its current scope includes public registration and login, owner-only post submission and management, and a supervisor-only Filament panel for market account statistics, user account management, and post review.
 
 The public site is Arabic and right-to-left (RTL). The supervisor panel is English and left-to-right (LTR). Public users and supervisors have separate tables, authentication guards, and session cookies: supervisors cannot sign in to the public site, and public users cannot sign in to the supervisor panel.
 
@@ -14,6 +14,12 @@ The public site is Arabic and right-to-left (RTL). The supervisor panel is Engli
 | `/register` | GET, POST | Display and submit the Arabic account registration form. |
 | `/login` | GET, POST | Display and submit the Arabic login form. |
 | `/logout` | POST | End the signed-in session. Requires authentication. |
+| `/posts/create` | GET | Display the Arabic post creation form. Requires an unblocked public account. |
+| `/posts` | POST | Submit a caption and 1–8 images (default maximum) for supervisor review. Requires an unblocked public account. |
+| `/my-posts` | GET | List the signed-in user's posts and review reasons. |
+| `/my-posts/{post}` | DELETE | Delete the signed-in user's post and its private image files. |
+| `/post-images/{postImage}` | GET | Serve published images publicly, or non-published images to their owner only. |
+| `/supervisor/posts` | GET | View and review the supervisor queue. Requires the admin guard. |
 
 Registration asks for:
 
@@ -114,6 +120,25 @@ Supervisors can block and unblock public accounts from the Users table or a user
 
 A blocked account cannot sign in with valid credentials. If already signed in, it is signed out on its next web request and redirected to login with an Arabic suspension message. Incorrect credentials continue to receive the generic login error. IP/device access information is visible as evidence for supervisors only; it never triggers automatic account blocks, IP bans, or device bans.
 
+### Posts and supervisor review
+
+Signed-in, non-blocked public users can submit a caption and one or more images at `/posts/create`. Submissions start as **pending** and cannot be edited; their owner can delete them from `/my-posts` in any status. Supervisors review posts at `/supervisor/posts`, where they can approve pending posts, reject them with a reason, or remove published posts with a reason. Rejected and removed posts still count toward the daily user limit; deleted posts do not. The limit is calculated using midnight in `Africa/Cairo`.
+
+The limits are configurable in `config/souq.php` under `posts`: `max_images` (8), `per_day` (10), `max_image_kb` (5120), `min_dimension_px` (300), `max_dimension_px` (6000), `max_pixels` (24000000), and `output_longest_side_px` (1600). Every upload is checked using both file-content MIME detection and image headers; only JPEG, PNG, and WebP inputs are accepted. Dimensions, pixel count, and size are checked before decode. GD re-encodes every accepted image as a fresh WebP, resizing it to at most 1600 pixels on its longest side and removing the original metadata. Client-side previews and checks are only a convenience; server validation is authoritative.
+
+Processed images are stored privately at `storage/app/private/posts/{post_id}/` with generated `.webp` names and are never served directly from `/storage`. The application serves them through an authorization-checked route: published post images are public, while images from pending, rejected, or removed posts are available only to the author and supervisors. Deleting a post removes only its generated image files from its own post directory. PHP must have `fileinfo` and GD with WebP support enabled. All responses include `X-Content-Type-Options: nosniff`.
+
+PHP must permit multiple uploads and enough request/memory size for the configured limits. With the defaults (8 images, 5 MB each), use at least:
+
+```ini
+upload_max_filesize = 5M
+post_max_size = 45M
+max_file_uploads = 8
+memory_limit = 256M
+```
+
+If `max_images` or `max_image_kb` changes, increase `post_max_size` to exceed their combined maximum plus request overhead, and keep `max_file_uploads` at least `max_images`. Do not put these settings in the application environment file.
+
 ## Technology
 
 - PHP 8.3 or newer.
@@ -175,7 +200,7 @@ Inspect registered routes, including the supervisor panel:
 php artisan route:list
 ```
 
-The feature tests cover public registration and authentication, access-log capture and privacy boundaries, manual account blocking and unblocking, Arabic/RTL and English/LTR localization, supervisor/public account and session isolation, dashboard statistics, last-seen throttling, user editing and deletion, and supervisor creation through Filament's command.
+The feature tests cover public registration and authentication, access-log capture and privacy boundaries, manual account blocking and unblocking, Arabic/RTL and English/LTR localization, supervisor/public account and session isolation, dashboard statistics, last-seen throttling, user editing and deletion, supervisor creation through Filament's command, private post-image validation and serving, owner-only post management, daily post limits, and supervisor review transitions.
 
 ## Project structure
 
@@ -193,7 +218,9 @@ The feature tests cover public registration and authentication, access-log captu
 | `app/Providers/Filament/SupervisorPanelProvider.php` | Existing supervisor panel configuration. |
 | `app/Filament/Widgets/UserStatsOverview.php` | Aggregate market activity dashboard widget. |
 | `app/Filament/Resources/Users/` | Supervisor account list, details, edit form, table, and actions. |
-| `resources/views/` | Arabic/RTL public pages and layout. |
+| `app/Filament/Resources/Posts/` | Supervisor-only post review queue and detail page. |
+| `app/Support/SecureImageStore.php` | Header/content validation, GD WebP re-encoding, and private post-image storage. |
+| `resources/views/` | Arabic/RTL public pages, post creation and own-posts page, and layout. |
 | `resources/css/`, `resources/js/` | Vite frontend entry points and styles. |
 | `database/migrations/` | Core and additive database schema migrations. |
 | `database/factories/` | Test and development user factory. |
@@ -201,4 +228,4 @@ The feature tests cover public registration and authentication, access-log captu
 
 ## Scope
 
-The current application intentionally provides a placeholder home page and account administration rather than a marketplace feed. Posts, listings, messaging, additional roles or permissions, approval workflows, and social login are not currently implemented.
+The public home page remains a placeholder rather than a marketplace feed. Public post submission and supervisor review are implemented, but there is no public feed, listings, messaging, additional roles or permissions, or social login.
