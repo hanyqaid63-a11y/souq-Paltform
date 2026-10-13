@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Models\Post;
+use App\Models\PostContactClick;
 use App\Models\User;
+use App\Policies\PostContactClickPolicy;
 use App\Policies\PostPolicy;
 use App\Policies\UserPolicy;
 use App\Support\PublicUserProvider;
@@ -38,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Post::class, PostPolicy::class);
+        Gate::policy(PostContactClick::class, PostContactClickPolicy::class);
 
         RateLimiter::for('login', function (Request $request): Limit {
             $email = $request->input('email');
@@ -57,5 +60,8 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('post-create', fn (Request $request): Limit => Limit::perMinute(5)
             ->by('post-create|'.$request->user()?->getAuthIdentifier()));
+
+        RateLimiter::for('post-contact', fn (Request $request): Limit => Limit::perMinute(20)
+            ->by('post-contact|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
     }
 }

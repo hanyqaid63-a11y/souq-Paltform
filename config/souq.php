@@ -28,4 +28,8 @@ return [
         'max_pixels' => 24000000,
         'output_longest_side_px' => 1600,
     ],
+    'contact_tracking' => [
+        'today_timezone' => 'Africa/Cairo',
+        'unique_clickers_days' => 7,
+    ],
 ];

@@ -102,6 +102,16 @@ class User extends Authenticatable
         return $this->hasMany(Post::class);
     }
 
+    public function postContactClicksAsClicker(): HasMany
+    {
+        return $this->hasMany(PostContactClick::class, 'clicker_id');
+    }
+
+    public function postContactClicksAsPublisher(): HasMany
+    {
+        return $this->hasMany(PostContactClick::class, 'publisher_id');
+    }
+
     public function blockedBy(): BelongsTo
     {
         return $this->belongsTo(Admin::class, 'blocked_by');

@@ -41,4 +41,9 @@ class Post extends Model
     {
         return $this->hasMany(PostImage::class)->orderBy('sort_order')->orderBy('id');
     }
+
+    public function contactClicks(): HasMany
+    {
+        return $this->hasMany(PostContactClick::class);
+    }
 }

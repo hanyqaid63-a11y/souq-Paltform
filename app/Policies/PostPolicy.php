@@ -30,6 +30,12 @@ class PostPolicy
         return $user->getKey() === $post->user_id;
     }
 
+    public function viewContactMetrics(User $user, Post $post): bool
+    {
+        return $user->getKey() === $post->user_id
+            && $post->status === PostStatus::Published;
+    }
+
     public function approve(Admin $admin, Post $post): bool
     {
         return $post->status === PostStatus::Pending;
