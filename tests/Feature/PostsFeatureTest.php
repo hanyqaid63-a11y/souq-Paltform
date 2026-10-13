@@ -409,6 +409,16 @@ class PostsFeatureTest extends TestCase
         $this->assertSame([], Storage::disk('posts_private')->allFiles());
     }
 
+    public function test_authenticated_user_can_render_the_post_creation_form(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('posts.create'))
+            ->assertOk()
+            ->assertSee(__('ui.submit_post'));
+    }
+
     public function test_post_creation_is_throttled_per_authenticated_user(): void
     {
         Storage::fake('posts_private');

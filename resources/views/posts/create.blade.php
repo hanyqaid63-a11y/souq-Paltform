@@ -124,7 +124,7 @@
                 if (files.length > maxImages) {
                     clientError.textContent = @json(__('validation.posts.images_max', ['max' => $maxImages]));
                 } else if (files.some((file) => file.size > maxBytes)) {
-                    clientError.textContent = @json(__('ui.webp_client_error', ['size' => $maxSizeMb]));
+                    clientError.textContent = @json(__('ui.webp_client_error', ['size' => $maxImageSizeMb]));
                 }
 
                 files.slice(0, maxImages).forEach((file) => {
