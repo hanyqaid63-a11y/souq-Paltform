@@ -45,6 +45,8 @@ return [
         'body_required' => 'يرجى كتابة تعليق.',
         'body_string' => 'يجب أن يكون التعليق نصًا.',
         'body_max' => 'يجب ألا يزيد التعليق عن :max حرفًا.',
+        'removal_reason_required' => 'يرجى إدخال سبب إزالة التعليق.',
+        'removal_reason_max' => 'يجب ألا يزيد سبب إزالة التعليق عن 2000 حرف.',
     ],
     'attributes' => [
         'name' => 'الاسم',

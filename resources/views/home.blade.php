@@ -22,6 +22,16 @@
 
             <nav class="flex flex-wrap items-center gap-2" aria-label="{{ __('ui.brand') }}">
                 @auth
+                    @php
+                        $unreadNotificationCount = auth()->user()->unreadNotifications()->count();
+                    @endphp
+                    <a href="{{ route('notifications.index') }}" class="relative inline-flex items-center gap-2 rounded-xl border border-[#827847]/70 px-4 py-2 text-sm font-semibold text-[#e3c96f] transition hover:bg-[#d4b85c]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
+                        <span aria-hidden="true">🔔</span>
+                        <span>{{ __('ui.notifications_title') }}</span>
+                        @if ($unreadNotificationCount > 0)
+                            <span class="inline-flex min-w-5 items-center justify-center rounded-full bg-[#d4b85c] px-1.5 py-0.5 text-[10px] font-bold text-[#111827]">{{ $unreadNotificationCount }}</span>
+                        @endif
+                    </a>
                     <a href="{{ route('profile') }}" class="rounded-xl border border-[#827847]/70 px-4 py-2 text-sm font-semibold text-[#e3c96f] transition hover:bg-[#d4b85c]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
                         {{ __('ui.my_profile') }}
                     </a>
@@ -47,6 +57,17 @@
                 @endauth
             </nav>
         </header>
+
+        @auth
+            @php
+                $activeStrikeCount = auth()->user()->activeStrikes()->count();
+            @endphp
+            @if ($activeStrikeCount === 2)
+                <div class="rounded-2xl border border-amber-500/60 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-100">
+                    {{ __('ui.strike_warning_banner') }}
+                </div>
+            @endif
+        @endauth
 
         <p class="px-1 text-xs text-slate-500">{{ __('ui.contact_click_recorded_note') }}</p>
 

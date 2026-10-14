@@ -88,6 +88,12 @@ class UserStatsOverview extends StatsOverviewWidget
                 [$commentsSevenDaysStart, $now],
             )
             ->first();
+        $usersAtStrikeLimit = DB::table('user_strikes')
+            ->whereNull('revoked_at')
+            ->select('user_id')
+            ->groupBy('user_id')
+            ->havingRaw('COUNT(*) >= ?', [(int) config('souq.moderation.strike_limit', 3)])
+            ->count();
 
         return [
             Stat::make('Total accounts', (int) $counts->total_accounts),
@@ -122,6 +128,7 @@ class UserStatsOverview extends StatsOverviewWidget
                 'Comments, last '.(int) config('souq.comments.last_7_days').' days',
                 (int) $commentCounts->comments_seven_days,
             ),
+            Stat::make('Users at strike limit', $usersAtStrikeLimit),
         ];
     }
 }

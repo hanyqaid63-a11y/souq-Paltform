@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
@@ -95,6 +96,26 @@ class User extends Authenticatable
     public function moderationLogs(): HasMany
     {
         return $this->hasMany(UserModerationLog::class);
+    }
+
+    public function strikes(): HasMany
+    {
+        return $this->hasMany(UserStrike::class);
+    }
+
+    public function activeStrikes(): HasMany
+    {
+        return $this->hasMany(UserStrike::class)->whereNull('revoked_at');
+    }
+
+    public function notifications()
+    {
+        return $this->morphMany(DatabaseNotification::class, 'notifiable');
+    }
+
+    public function unreadNotifications()
+    {
+        return $this->morphMany(DatabaseNotification::class, 'notifiable')->whereNull('read_at');
     }
 
     public function posts(): HasMany

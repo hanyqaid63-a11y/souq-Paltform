@@ -7,6 +7,7 @@ use App\Models\Admin;
 use App\Models\Comment;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Toggle;
 
 class CommentActions
 {
@@ -23,11 +24,16 @@ class CommentActions
                     ->label('Removal reason')
                     ->required()
                     ->maxLength(2000),
+                Toggle::make('issue_strike')
+                    ->label('Issue a strike to the commenter')
+                    ->default(true)
+                    ->inline(),
             ])
             ->action(fn (Comment $record, array $data, ModerateComment $moderateComment): Comment => $moderateComment->remove(
                 self::currentAdmin(),
                 $record,
                 $data['reason'],
+                (bool) ($data['issue_strike'] ?? true),
             ));
     }
 
@@ -39,9 +45,16 @@ class CommentActions
             ->requiresConfirmation()
             ->visible(fn (Comment $record): bool => $record->status->value === 'removed')
             ->authorize(fn (Comment $record): bool => auth('admin')->user()?->can('restore', $record) ?? false)
-            ->action(fn (Comment $record, ModerateComment $moderateComment): Comment => $moderateComment->restore(
+            ->schema([
+                Toggle::make('revoke_strike')
+                    ->label('Revoke the strike tied to this comment')
+                    ->default(true)
+                    ->inline(),
+            ])
+            ->action(fn (Comment $record, array $data, ModerateComment $moderateComment): Comment => $moderateComment->restore(
                 self::currentAdmin(),
                 $record,
+                (bool) ($data['revoke_strike'] ?? true),
             ));
     }
 

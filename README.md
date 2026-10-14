@@ -41,6 +41,10 @@ Phone and WhatsApp values are normalized in `App\Support\EgyptianMobileNumber` b
 
 Registration signs in the new account. Login accepts email and password, supports **Remember me**, regenerates the session on success, and returns a generic error for invalid credentials. Login attempts are limited to five per minute for each email/IP combination; registration submissions are also throttled.
 
+### Strikes, notifications, and strike limits
+
+Supervisors can remove visible comments with a required reason and optionally issue an active strike to the commenter. Active strikes stay recorded until a supervisor revokes them, and the active count is shown in the supervisor user list and detail view. Public users receive in-app database notifications for removals and revocations, can open `/notifications` to read them in reverse chronological order, and see a banner when they are exactly at two active strikes. The limit itself is configured in `config/souq.php` under `moderation.strike_limit`; it is informational and does not auto-block accounts.
+
 ### Supervisor panel
 
 The existing Filament panel is available at **`/supervisor`** (login page: **`/supervisor/login`**). It authenticates only records in the `admins` table using the `admin` guard and its `souq_admin_session` cookie. Public login uses the `users` table and the `web` guard.

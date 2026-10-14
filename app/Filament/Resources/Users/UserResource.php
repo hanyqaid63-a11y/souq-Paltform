@@ -49,6 +49,26 @@ class UserResource extends Resource
         return [];
     }
 
+    public static function getNavigationBadge(): ?string
+    {
+        $count = User::query()
+            ->whereIn('users.id', function ($query): void {
+                $query->select('user_id')
+                    ->from('user_strikes')
+                    ->whereNull('revoked_at')
+                    ->groupBy('user_id')
+                    ->havingRaw('COUNT(*) >= ?', [(int) config('souq.moderation.strike_limit', 3)]);
+            })
+            ->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return 'warning';
+    }
+
     public static function canCreate(): bool
     {
         return false;

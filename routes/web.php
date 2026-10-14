@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\HomeFeedController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PostContactController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostImageController;
@@ -59,6 +60,8 @@ Route::middleware('auth')->group(function (): void {
         ->middleware('throttle:profile-image')
         ->name('profile.cover.store');
     Route::delete('/profile/cover', [ProfileController::class, 'removeCover'])->name('profile.cover.destroy');
+
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
 });
 
 Route::get('/posts/{post}', [PostController::class, 'show'])->name('posts.show');

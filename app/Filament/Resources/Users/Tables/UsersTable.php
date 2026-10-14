@@ -14,6 +14,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class UsersTable
 {
@@ -51,6 +52,12 @@ class UsersTable
                     ->searchable(),
                 TextColumn::make('address')
                     ->searchable(),
+                TextColumn::make('active_strikes_count')
+                    ->label('Active strikes')
+                    ->state(fn (User $record): int => $record->activeStrikes()->count())
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw(
+                        '(SELECT COUNT(*) FROM user_strikes WHERE user_id = users.id AND revoked_at IS NULL) '.$direction,
+                    )),
                 TextColumn::make('presence')
                     ->label('Presence')
                     ->state(fn (User $record): string => $record->isOnline() ? 'Online' : 'Offline')
@@ -58,6 +65,23 @@ class UsersTable
                     ->color(fn (string $state): string => $state === 'Online' ? 'success' : 'gray'),
             ])
             ->filters([
+                TernaryFilter::make('needs_decision')
+                    ->label('Needs decision')
+                    ->nullable()
+                    ->trueLabel('Needs decision')
+                    ->falseLabel('Not at limit')
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query->whereIn('users.id', DB::table('user_strikes')
+                            ->select('user_id')
+                            ->whereNull('revoked_at')
+                            ->groupBy('user_id')
+                            ->havingRaw('COUNT(*) >= ?', [(int) config('souq.moderation.strike_limit', 3)])),
+                        false: fn (Builder $query): Builder => $query->whereNotIn('users.id', DB::table('user_strikes')
+                            ->select('user_id')
+                            ->whereNull('revoked_at')
+                            ->groupBy('user_id')
+                            ->havingRaw('COUNT(*) >= ?', [(int) config('souq.moderation.strike_limit', 3)])),
+                    ),
                 TernaryFilter::make('online_status')
                     ->label('Online status')
                     ->nullable()

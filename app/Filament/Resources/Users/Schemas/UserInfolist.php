@@ -106,6 +106,35 @@ class UserInfolist
                     ])
                     ->collapsible()
                     ->collapsed(),
+                Section::make('Strike history')
+                    ->description('Active and revoked moderation strikes for this account.')
+                    ->schema([
+                        RepeatableEntry::make('strike_history')
+                            ->label('Strikes')
+                            ->table([
+                                TableColumn::make('Date (Cairo)'),
+                                TableColumn::make('Snapshot'),
+                                TableColumn::make('Reason'),
+                                TableColumn::make('Issued by'),
+                                TableColumn::make('Status'),
+                            ])
+                            ->schema([
+                                TextEntry::make('issued_at')
+                                    ->dateTime('M j, Y H:i', 'Africa/Cairo'),
+                                TextEntry::make('snapshot')
+                                    ->placeholder('-'),
+                                TextEntry::make('reason')
+                                    ->placeholder('-'),
+                                TextEntry::make('admin_name')
+                                    ->placeholder('-'),
+                                TextEntry::make('status')
+                                    ->badge(),
+                            ])
+                            ->state(fn (ViewUser $livewire): array => $livewire->strikeHistory)
+                            ->placeholder('No strike history'),
+                    ])
+                    ->collapsible()
+                    ->collapsed(),
                 Section::make('Network & device')
                     ->description('Registration and sign-in signals for supervisor review.')
                     ->schema([

@@ -38,4 +38,7 @@ return [
         'today_timezone' => 'Africa/Cairo',
         'last_7_days' => 7,
     ],
+    'moderation' => [
+        'strike_limit' => 3,
+    ],
 ];

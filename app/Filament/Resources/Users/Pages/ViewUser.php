@@ -2,12 +2,15 @@
 
 namespace App\Filament\Resources\Users\Pages;
 
+use App\Actions\RevokeUserStrike;
 use App\Filament\Resources\Users\Actions\UserModerationActions;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
 use App\Models\UserAccessLog;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Textarea;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -24,6 +27,11 @@ class ViewUser extends ViewRecord
      * @var array<int, array<string, mixed>>
      */
     public array $moderationEvents = [];
+
+    /**
+     * @var array<int, array<string, mixed>>
+     */
+    public array $strikeHistory = [];
 
     public function mount(int|string $record): void
     {
@@ -43,6 +51,24 @@ class ViewUser extends ViewRecord
                 'action' => $event->action,
                 'reason' => $event->reason,
                 'admin_name' => $event->admin?->name,
+            ])
+            ->all();
+
+        $this->strikeHistory = $user->strikes()
+            ->with(['issuedBy:id,name', 'revokedBy:id,name', 'comment:id,body'])
+            ->latest('created_at')
+            ->latest('id')
+            ->get()
+            ->map(fn ($strike): array => [
+                'id' => $strike->id,
+                'issued_at' => $strike->created_at,
+                'snapshot' => $strike->comment_body_snapshot ?? $strike->comment?->body,
+                'reason' => $strike->reason,
+                'admin_name' => $strike->issuedBy?->name,
+                'status' => $strike->revoked_at ? 'Revoked' : 'Active',
+                'revoked_by' => $strike->revokedBy?->name,
+                'revoke_reason' => $strike->revoke_reason,
+                'revoked_at' => $strike->revoked_at,
             ])
             ->all();
         $displayColumns = [
@@ -98,6 +124,20 @@ class ViewUser extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('revoke_strike')
+                ->label('Revoke active strike')
+                ->color('warning')
+                ->visible(fn (User $record): bool => $record->activeStrikes()->exists())
+                ->form([
+                    Textarea::make('reason')
+                        ->label('Reason')
+                        ->required()
+                        ->maxLength(2000),
+                ])
+                ->action(function (User $record, array $data, RevokeUserStrike $revokeUserStrike): void {
+                    $revokeUserStrike->handle(auth('admin')->user(), $record, $data['reason']);
+                })
+                ->authorize(fn (User $record): bool => auth('admin')->check() && $record->activeStrikes()->exists()),
             EditAction::make()
                 ->label('Edit account')
                 ->url(fn (User $record): string => UserResource::getUrl('edit', ['record' => $record]))
