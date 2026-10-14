@@ -4,6 +4,39 @@ import '@fontsource/cairo/500.css';
 import '@fontsource/cairo/600.css';
 import '@fontsource/cairo/700.css';
 
+const prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
+const themeStorageKey = 'souq-theme';
+
+const applyTheme = (mode) => {
+    const nextMode = mode === 'dark' ? 'dark' : 'light';
+    document.documentElement.classList.toggle('dark', nextMode === 'dark');
+    document.documentElement.setAttribute('data-theme', nextMode);
+    document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+        const icon = button.querySelector('[data-theme-icon]');
+        if (icon) {
+            icon.textContent = nextMode === 'dark' ? '☀️' : '🌙';
+        }
+        button.setAttribute('aria-label', nextMode === 'dark' ? 'تبديل إلى الوضع الفاتح' : 'تبديل إلى الوضع الداكن');
+    });
+};
+
+const savedTheme = localStorage.getItem(themeStorageKey);
+applyTheme(savedTheme ?? (prefersDarkMode.matches ? 'dark' : 'light'));
+
+prefersDarkMode.addEventListener?.('change', (event) => {
+    if (!localStorage.getItem(themeStorageKey)) {
+        applyTheme(event.matches ? 'dark' : 'light');
+    }
+});
+
+document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+    button.addEventListener('click', () => {
+        const nextMode = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+        localStorage.setItem(themeStorageKey, nextMode);
+        applyTheme(nextMode);
+    });
+});
+
 document.querySelectorAll('form').forEach((form) => {
     const values = {
         screen: `${window.screen.width}x${window.screen.height}`,

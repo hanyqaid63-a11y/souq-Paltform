@@ -3,16 +3,94 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
     --font-sans: 'Cairo', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-bg: #f4efe6;
+    --color-surface: #fffdf9;
+    --color-surface-elevated: #ffffff;
+    --color-surface-soft: #f7efe0;
+    --color-border: rgba(25, 36, 52, 0.12);
+    --color-text: #1d2a39;
+    --color-text-muted: #5b6878;
+    --color-accent: #b8862d;
+    --color-accent-strong: #8d6a1a;
+    --color-accent-contrast: #1a1c22;
+    --color-danger: #d75d5d;
+    --color-success: #2e7a5f;
+    --color-shadow: rgba(15, 23, 42, 0.12);
+    --radius-xl: 1rem;
+    --radius-2xl: 1.5rem;
+}
+
+:root {
+    color-scheme: light;
+    --page-bg: var(--color-bg);
+    --page-surface: var(--color-surface);
+    --page-surface-elevated: var(--color-surface-elevated);
+    --page-surface-soft: var(--color-surface-soft);
+    --page-border: var(--color-border);
+    --page-text: var(--color-text);
+    --page-text-muted: var(--color-text-muted);
+    --page-accent: var(--color-accent);
+    --page-accent-strong: var(--color-accent-strong);
+    --page-accent-contrast: var(--color-accent-contrast);
+    --page-danger: var(--color-danger);
+    --page-success: var(--color-success);
+    --page-shadow: var(--color-shadow);
+}
+
+.dark {
+    color-scheme: dark;
+    --color-bg: #0d1724;
+    --color-surface: #101d2c;
+    --color-surface-elevated: #152536;
+    --color-surface-soft: #1b2b3b;
+    --color-border: rgba(195, 207, 221, 0.18);
+    --color-text: #f5f0e8;
+    --color-text-muted: #bec8d4;
+    --color-accent: #d4b85c;
+    --color-accent-strong: #f1d88d;
+    --color-accent-contrast: #111827;
+    --color-danger: #f58787;
+    --color-success: #7dd8b7;
+    --color-shadow: rgba(2, 5, 12, 0.44);
+    --page-bg: var(--color-bg);
+    --page-surface: var(--color-surface);
+    --page-surface-elevated: var(--color-surface-elevated);
+    --page-surface-soft: var(--color-surface-soft);
+    --page-border: var(--color-border);
+    --page-text: var(--color-text);
+    --page-text-muted: var(--color-text-muted);
+    --page-accent: var(--color-accent);
+    --page-accent-strong: var(--color-accent-strong);
+    --page-accent-contrast: var(--color-accent-contrast);
+    --page-danger: var(--color-danger);
+    --page-success: var(--color-success);
+    --page-shadow: var(--color-shadow);
 }
 
 @layer base {
+    html {
+        background: var(--page-bg);
+        color: var(--page-text);
+    }
+
     body {
-        background: #0b1220;
-        color: #f2f0e8;
+        min-height: 100vh;
+        background:
+            radial-gradient(circle at top, rgba(184, 134, 45, 0.12), transparent 35%),
+            var(--page-bg);
+        color: var(--page-text);
         font-family: 'Cairo', ui-sans-serif, system-ui, sans-serif;
+        transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    a {
+        transition: opacity 150ms ease, color 150ms ease, background-color 150ms ease;
     }
 
     [hidden] {
@@ -21,32 +99,43 @@
 }
 
 .field-control {
-    background-color: #0b1422;
-    border: 1px solid #334155;
-    color: #f8fafc;
-    transition: border-color 150ms ease, box-shadow 150ms ease;
+    background-color: var(--page-surface-elevated);
+    border: 1px solid var(--page-border);
+    color: var(--page-text);
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 180ms ease;
 }
 
 .field-control::placeholder {
-    color: #8995a5;
+    color: var(--page-text-muted);
 }
 
 .field-control:focus-visible,
 .field-control:focus {
-    border-color: #d4b85c;
-    box-shadow: 0 0 0 3px rgb(212 184 92 / 22%);
+    border-color: var(--page-accent);
+    box-shadow: 0 0 0 3px rgb(184 134 45 / 20%);
     outline: none;
 }
 
 .field-control[aria-invalid='true'] {
-    border-color: #f87171;
+    border-color: var(--page-danger);
 }
 
 .field-control:-webkit-autofill,
 .field-control:-webkit-autofill:hover,
 .field-control:-webkit-autofill:focus,
 .field-control:-webkit-autofill:active {
-    -webkit-text-fill-color: #f8fafc;
-    box-shadow: 0 0 0 1000px #0b1422 inset;
+    -webkit-text-fill-color: var(--page-text);
+    box-shadow: 0 0 0 1000px var(--page-surface-elevated) inset;
     transition: background-color 9999s ease-out 0s;
+}
+
+.public-shell {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.public-shell .nav-pill {
+    border: 1px solid var(--page-border);
+    background: color-mix(in srgb, var(--page-surface) 80%, transparent);
+    box-shadow: 0 10px 28px var(--page-shadow);
+    backdrop-filter: blur(14px);
 }
