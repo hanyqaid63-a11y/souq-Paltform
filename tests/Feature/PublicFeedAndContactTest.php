@@ -95,7 +95,7 @@ class PublicFeedAndContactTest extends TestCase
             ->assertSee('&lt;script&gt;alert(&quot;feed-xss&quot;)&lt;/script&gt;', false)
             ->assertDontSee('<script>alert("feed-xss")</script>', false)
             ->assertSee(__('ui.contact_via_whatsapp'))
-            ->assertSee(__('ui.contact_click_recorded_note'))
+            ->assertDontSee(__('ui.contact_click_recorded_note'))
             ->assertSee(route('posts.contact', $post))
             ->assertSee('formtarget="_blank"', false)
             ->assertSee('rel="noopener noreferrer"', false);

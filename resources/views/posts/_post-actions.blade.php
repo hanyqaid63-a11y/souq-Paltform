@@ -1,7 +1,7 @@
 @php
     $commentsPanelId = 'post-'.$post->id.'-comments';
 @endphp
-<div class="grid grid-cols-3 items-center border-t border-slate-700 px-3 py-2" dir="ltr" role="group" aria-label="{{ __('ui.post_actions') }}">
+<div class="grid grid-cols-3 items-center border-t border-[var(--page-border)] px-3 py-2" dir="ltr" role="group" aria-label="{{ __('ui.post_actions') }}">
     <div class="flex justify-center">
         @if (! auth()->check() || auth()->id() !== $post->user_id)
             <form method="POST" action="{{ route('posts.contact', $post) }}" target="_blank" rel="noopener noreferrer">
@@ -30,7 +30,7 @@
                 aria-expanded="true"
                 aria-controls="comments"
             @endif
-            class="inline-flex min-h-11 min-w-16 items-center justify-center gap-2 rounded-full px-3 text-slate-200 transition hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]"
+            class="inline-flex min-h-11 min-w-16 items-center justify-center gap-2 rounded-full px-3 text-[var(--page-text)] transition hover:bg-[var(--page-surface-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]"
         >
             <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 fill-none stroke-current" stroke-width="1.8">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M7 18.5 3.5 21v-5.2A8.5 8.5 0 1 1 7 18.5Z"/>
@@ -45,17 +45,17 @@
 </div>
 
 @if ($inlineComments)
-    <section id="{{ $commentsPanelId }}" data-inline-comments hidden class="border-t border-slate-700">
-        <div data-comment-list role="list" aria-live="polite" aria-busy="false" class="divide-y divide-slate-700 px-4 sm:px-5"></div>
+    <section id="{{ $commentsPanelId }}" data-inline-comments hidden class="border-t border-[var(--page-border)]">
+        <div data-comment-list role="list" aria-live="polite" aria-busy="false" class="divide-y divide-[var(--page-border)] px-4 sm:px-5"></div>
         <p data-comments-load-error class="hidden px-4 py-3 text-sm text-red-300 sm:px-5" role="alert"></p>
         <div class="px-4 py-3 text-center sm:px-5">
-            <button type="button" data-comments-more hidden class="min-h-11 rounded-lg px-4 text-sm font-semibold text-[#e3c96f] underline underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">{{ __('ui.show_more') }}</button>
+            <button type="button" data-comments-more hidden class="min-h-11 rounded-lg px-4 text-sm font-semibold text-[var(--page-accent)] underline underline-offset-4 hover:text-[var(--page-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">{{ __('ui.show_more') }}</button>
         </div>
         @auth
             @include('posts._comment-form', ['post' => $post])
         @else
-            <p class="border-t border-slate-700 px-4 py-4 text-sm text-slate-300 sm:px-5">
-                <a href="{{ route('login', ['comment_post' => $post->id]) }}" class="font-semibold text-[#e3c96f] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">{{ __('ui.login_to_comment') }}</a>
+            <p class="border-t border-[var(--page-border)] px-4 py-4 text-sm text-[var(--page-text-muted)] sm:px-5">
+                <a href="{{ route('login', ['comment_post' => $post->id]) }}" class="font-semibold text-[var(--page-accent)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">{{ __('ui.login_to_comment') }}</a>
             </p>
         @endauth
     </section>

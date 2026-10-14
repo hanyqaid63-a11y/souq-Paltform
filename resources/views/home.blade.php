@@ -10,13 +10,11 @@
                 $activeStrikeCount = auth()->user()->activeStrikes()->count();
             @endphp
             @if ($activeStrikeCount === 2)
-                <div class="rounded-2xl border border-amber-500/60 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-100">
+                <div class="rounded-2xl border border-[var(--page-accent)]/60 bg-[var(--page-accent)]/10 px-4 py-3 text-sm font-semibold text-[var(--page-text)]">
                     {{ __('ui.strike_warning_banner') }}
                 </div>
             @endif
         @endauth
-
-        <p class="px-1 text-xs text-slate-500">{{ __('ui.contact_click_recorded_note') }}</p>
 
         @forelse ($posts as $post)
             @php
@@ -24,18 +22,18 @@
                 $imageCount = $images->count();
                 $visibleImages = $imageCount >= 4 ? $images->take(4) : $images;
             @endphp
-            <article class="overflow-hidden rounded-3xl border border-slate-700 bg-[#101b2a] shadow-xl shadow-black/20" data-post-card>
+            <article class="overflow-hidden rounded-3xl border border-[var(--page-border)] bg-[var(--page-surface)] shadow-xl shadow-[var(--page-shadow)]" data-post-card>
                 <div class="flex items-center gap-3 p-5 sm:px-6 sm:py-5">
                     @if ($post->user->avatar_url)
-                        <img src="{{ $post->user->avatar_url }}" alt="" width="48" height="48" class="size-12 rounded-full border border-slate-600 object-cover">
+                        <img src="{{ $post->user->avatar_url }}" alt="" width="48" height="48" class="size-12 rounded-full border border-[var(--page-border)] object-cover">
                     @else
-                        <span class="inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-slate-600 bg-slate-800 text-lg font-bold text-[#e3c96f]" aria-hidden="true">
+                        <span class="inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-[var(--page-border)] bg-[var(--page-surface-soft)] text-lg font-bold text-[var(--page-accent)]" aria-hidden="true">
                             {{ mb_substr($post->user->name, 0, 1) }}
                         </span>
                     @endif
                     <div class="min-w-0">
-                        <h2 class="truncate font-bold text-white">{{ $post->user->name }}</h2>
-                        <time class="text-xs text-slate-400" datetime="{{ $post->published_at->toIso8601String() }}">
+                        <h2 class="truncate font-bold text-[var(--page-text)]">{{ $post->user->name }}</h2>
+                        <time class="text-xs text-[var(--page-text-muted)]" datetime="{{ $post->published_at->toIso8601String() }}">
                             {{ $post->published_at->locale('ar')->diffForHumans() }}
                         </time>
                     </div>
@@ -43,27 +41,27 @@
 
                 <div class="px-5 pb-5 sm:px-6">
                     @if (\Illuminate\Support\Str::length($post->caption) > 360)
-                        <p class="break-words whitespace-pre-line leading-8 text-slate-100">{{ \Illuminate\Support\Str::limit($post->caption, 360) }}</p>
+                        <p class="break-words whitespace-pre-line leading-8 text-[var(--page-text)]">{{ \Illuminate\Support\Str::limit($post->caption, 360) }}</p>
                         <details class="mt-1 text-sm">
-                            <summary class="w-fit cursor-pointer font-semibold text-[#e3c96f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
+                            <summary class="w-fit cursor-pointer font-semibold text-[var(--page-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">
                                 {{ __('ui.show_more') }}
                             </summary>
-                            <p class="mt-2 break-words whitespace-pre-line leading-8 text-slate-100">{{ $post->caption }}</p>
+                            <p class="mt-2 break-words whitespace-pre-line leading-8 text-[var(--page-text)]">{{ $post->caption }}</p>
                         </details>
                     @else
-                        <p class="break-words whitespace-pre-line leading-8 text-slate-100">{{ $post->caption }}</p>
+                        <p class="break-words whitespace-pre-line leading-8 text-[var(--page-text)]">{{ $post->caption }}</p>
                     @endif
                 </div>
 
                 @if ($visibleImages->isNotEmpty())
                     <div @class([
-                        'mx-4 mb-3 grid gap-1 overflow-hidden rounded-3xl bg-black/20',
+                        'mx-4 mb-3 grid gap-1 overflow-hidden rounded-3xl bg-[var(--page-surface-soft)]',
                         'grid-cols-1' => $imageCount === 1,
                         'grid-cols-2' => $imageCount > 1,
                     ]) data-post-gallery>
                         @foreach ($visibleImages as $image)
                             @php
-                                $tileClass = 'relative block overflow-hidden focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#d4b85c]';
+                                $tileClass = 'relative block overflow-hidden focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--page-accent)]';
                                 if ($imageCount === 3 && $loop->first) {
                                     $tileClass .= ' col-span-2';
                                 }
@@ -84,7 +82,7 @@
                                     loading="lazy"
                                 >
                                 @if ($imageCount >= 4 && $loop->last)
-                                    <span class="absolute inset-0 flex items-center justify-center bg-black/55 text-3xl font-bold text-white" aria-hidden="true">
+                                    <span class="absolute inset-0 flex items-center justify-center bg-black/55 text-3xl font-bold text-[var(--page-accent-contrast)]" aria-hidden="true">
                                         +{{ $imageCount - 3 }}
                                     </span>
                                 @endif
@@ -96,27 +94,27 @@
                 @include('posts._post-actions', ['post' => $post, 'inlineComments' => true])
             </article>
         @empty
-            <div class="rounded-3xl border border-slate-700 bg-[#101b2a] p-10 text-center text-slate-300">
+            <div class="rounded-3xl border border-[var(--page-border)] bg-[var(--page-surface)] p-10 text-center text-[var(--page-text-muted)]">
                 <p>{{ __('ui.feed_empty') }}</p>
             </div>
         @endforelse
 
-        <nav class="rounded-2xl border border-slate-700 bg-[#101b2a] p-4" aria-label="{{ __('ui.feed_title') }}">
+        <nav class="rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] p-4" aria-label="{{ __('ui.feed_title') }}">
             {{ $posts->links() }}
         </nav>
     </section>
 
-    <dialog id="feed-lightbox" class="m-auto max-h-[92vh] max-w-[96vw] overflow-hidden rounded-2xl border border-slate-600 bg-[#101b2a] p-0 text-white backdrop:bg-black/85" aria-label="{{ __('ui.post_gallery') }}">
-        <div class="flex items-center justify-between gap-4 border-b border-slate-700 px-4 py-3">
-            <p data-gallery-counter class="text-sm text-slate-300" aria-live="polite"></p>
-            <button type="button" data-gallery-close class="rounded-lg px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-[#d4b85c]">
+    <dialog id="feed-lightbox" class="m-auto max-h-[92vh] max-w-[96vw] overflow-hidden rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] p-0 text-[var(--page-text)] backdrop:bg-black/35" aria-label="{{ __('ui.post_gallery') }}">
+        <div class="flex items-center justify-between gap-4 border-b border-[var(--page-border)] px-4 py-3">
+            <p data-gallery-counter class="text-sm text-[var(--page-text-muted)]" aria-live="polite"></p>
+            <button type="button" data-gallery-close class="rounded-lg px-3 py-2 text-sm font-semibold text-[var(--page-text)] hover:bg-[var(--page-surface-soft)] focus-visible:outline-2 focus-visible:outline-[var(--page-accent)]">
                 {{ __('ui.close_gallery') }}
             </button>
         </div>
         <div class="flex max-h-[calc(92vh-4rem)] items-center justify-center gap-2 p-2 sm:gap-4 sm:p-4">
-            <button type="button" data-gallery-previous class="rounded-full bg-slate-800/90 px-3 py-3 text-lg hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-[#d4b85c]" aria-label="{{ __('ui.previous_image') }}">‹</button>
+            <button type="button" data-gallery-previous class="rounded-full border border-[var(--page-border)] bg-[var(--page-surface-soft)] px-3 py-3 text-lg text-[var(--page-text)] hover:bg-[var(--page-surface)] focus-visible:outline-2 focus-visible:outline-[var(--page-accent)]" aria-label="{{ __('ui.previous_image') }}">‹</button>
             <img data-gallery-current alt="" class="max-h-[calc(92vh-7rem)] max-w-[75vw] object-contain">
-            <button type="button" data-gallery-next class="rounded-full bg-slate-800/90 px-3 py-3 text-lg hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-[#d4b85c]" aria-label="{{ __('ui.next_image') }}">›</button>
+            <button type="button" data-gallery-next class="rounded-full border border-[var(--page-border)] bg-[var(--page-surface-soft)] px-3 py-3 text-lg text-[var(--page-text)] hover:bg-[var(--page-surface)] focus-visible:outline-2 focus-visible:outline-[var(--page-accent)]" aria-label="{{ __('ui.next_image') }}">›</button>
         </div>
     </dialog>
 @endsection

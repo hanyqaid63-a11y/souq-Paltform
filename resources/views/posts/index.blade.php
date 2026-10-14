@@ -5,14 +5,16 @@
 
 @section('content')
     <section class="w-full space-y-6">
-        <header class="flex flex-col gap-4 rounded-3xl border border-[#827847]/60 bg-[#101b2a] p-5 shadow-xl shadow-black/20 sm:flex-row sm:items-center sm:justify-between sm:p-7">
-            <div>
-                <a href="{{ route('home') }}" class="text-sm font-semibold text-[#e3c96f] hover:text-white">{{ __('ui.brand') }}</a>
-                <h1 class="mt-2 text-2xl font-bold text-white sm:text-3xl">{{ __('ui.my_posts') }}</h1>
+        <header class="flex flex-col gap-4 rounded-[26px] border border-[var(--page-border)] bg-[var(--page-surface)] p-5 shadow-xl shadow-[var(--page-shadow)] sm:flex-row sm:items-center sm:justify-between sm:p-7">
+            <div class="flex-1">
+                <a href="{{ route('home') }}" class="text-sm font-semibold text-[var(--page-accent)] hover:text-[var(--page-text)]">{{ __('ui.brand') }}</a>
+                <h1 class="mt-2 text-2xl font-bold text-[var(--page-text)] sm:text-3xl">{{ __('ui.my_posts') }}</h1>
             </div>
-            <a href="{{ route('posts.create') }}" class="rounded-xl bg-[#d4b85c] px-5 py-3 text-center font-bold text-[#151a20] transition hover:bg-[#e1c96e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2d779]">
-                {{ __('ui.create_post') }}
-            </a>
+            <div class="flex justify-end">
+                <a href="{{ route('posts.create') }}" class="inline-flex rounded-xl bg-[var(--page-accent)] px-5 py-3 text-center font-bold text-[var(--page-accent-contrast)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">
+                    {{ __('ui.create_post') }}
+                </a>
+            </div>
         </header>
 
         @if (session('status'))
@@ -30,11 +32,11 @@
                     default => 'border-amber-300/40 bg-amber-950/30 text-amber-200',
                 };
             @endphp
-            <article class="overflow-hidden rounded-3xl border border-slate-700 bg-[#101b2a] shadow-xl shadow-black/20">
+            <article class="overflow-hidden rounded-[26px] border border-[var(--page-border)] bg-[var(--page-surface)] shadow-xl shadow-[var(--page-shadow)]">
                 @if ($post->images->isNotEmpty())
                     <div class="grid grid-cols-2 gap-1 sm:grid-cols-4">
                         @foreach ($post->images as $image)
-                            <a href="{{ route('posts.images.show', $image) }}" class="block overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#d4b85c]">
+                            <a href="{{ route('posts.images.show', $image) }}" class="block overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--page-accent)]">
                                 <img
                                     src="{{ route('posts.images.show', $image) }}"
                                     alt="{{ __('ui.post_image_alt', ['number' => $loop->iteration]) }}"
@@ -51,17 +53,17 @@
                         <span class="inline-flex rounded-full border px-3 py-1 text-xs font-semibold {{ $statusColor }}">
                             {{ __('ui.post_status_'.$status) }}
                         </span>
-                        <time class="text-xs text-slate-400" datetime="{{ $post->created_at->toIso8601String() }}">
+                        <time class="text-xs text-[var(--page-text-muted)]" datetime="{{ $post->created_at->toIso8601String() }}">
                             {{ $post->created_at->timezone('Africa/Cairo')->format('Y-m-d H:i') }}
                         </time>
                     </div>
 
-                    <p class="break-words whitespace-pre-line leading-8 text-slate-100">{{ $post->caption }}</p>
+                    <p class="break-words whitespace-pre-line leading-8 text-[var(--page-text)]">{{ $post->caption }}</p>
 
                     @can('viewContactMetrics', $post)
-                        <div class="flex flex-wrap gap-x-6 gap-y-2 border-t border-slate-700 pt-4 text-sm text-slate-400" aria-label="{{ __('ui.post_contact_metrics') }}">
-                            <p>{{ __('ui.post_contact_clicks') }}: <span class="font-semibold text-slate-200">{{ $post->contact_clicks_count }}</span></p>
-                            <p>{{ __('ui.post_unique_interested_users') }}: <span class="font-semibold text-slate-200">{{ $post->unique_interested_users_count }}</span></p>
+                        <div class="flex flex-wrap gap-x-6 gap-y-2 border-t border-[var(--page-border)] pt-4 text-sm text-[var(--page-text-muted)]" aria-label="{{ __('ui.post_contact_metrics') }}">
+                            <p>{{ __('ui.post_contact_clicks') }}: <span class="font-semibold text-[var(--page-text)]">{{ $post->contact_clicks_count }}</span></p>
+                            <p>{{ __('ui.post_unique_interested_users') }}: <span class="font-semibold text-[var(--page-text)]">{{ $post->unique_interested_users_count }}</span></p>
                         </div>
                     @endcan
 
@@ -72,7 +74,7 @@
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('my-posts.destroy', $post) }}" onsubmit="return confirm(@json(__('ui.delete_post_confirmation')))" class="flex justify-end border-t border-slate-700 pt-4">
+                    <form method="POST" action="{{ route('my-posts.destroy', $post) }}" onsubmit="return confirm(@json(__('ui.delete_post_confirmation')))" class="flex justify-end border-t border-[var(--page-border)] pt-4">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="rounded-xl border border-red-400/50 px-4 py-2 text-sm font-semibold text-red-200 transition hover:bg-red-950/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300">
@@ -82,11 +84,13 @@
                 </div>
             </article>
         @empty
-            <div class="rounded-3xl border border-slate-700 bg-[#101b2a] p-10 text-center text-slate-300">
-                <p>{{ __('ui.no_posts_yet') }}</p>
-                <a href="{{ route('posts.create') }}" class="mt-5 inline-flex rounded-xl bg-[#d4b85c] px-5 py-3 font-bold text-[#151a20]">
-                    {{ __('ui.create_post') }}
-                </a>
+            <div class="rounded-[26px] border border-[var(--page-border)] bg-[var(--page-surface)] px-6 py-10 text-center shadow-xl shadow-[var(--page-shadow)]">
+                <p class="text-base text-[var(--page-text)]">{{ __('ui.no_posts_yet') }}</p>
+                <div class="mt-6 flex justify-center">
+                    <a href="{{ route('posts.create') }}" class="inline-flex rounded-xl bg-[var(--page-accent)] px-5 py-3 font-bold text-[var(--page-accent-contrast)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">
+                        {{ __('ui.create_post') }}
+                    </a>
+                </div>
             </div>
         @endforelse
 

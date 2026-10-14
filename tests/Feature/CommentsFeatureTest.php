@@ -190,9 +190,8 @@ class CommentsFeatureTest extends TestCase
             ->assertSee('aria-controls="post-'.$post->id.'-comments"', false)
             ->assertSee('<span data-comment-count>1</span>', false)
             ->assertDontSee('data-action="like"', false)
-            ->assertDontSee('data-action="share"', false);
-
-        $this->assertSame(1, substr_count((string) $response->getContent(), __('ui.contact_click_recorded_note')));
+            ->assertDontSee('data-action="share"', false)
+            ->assertDontSee(__('ui.contact_click_recorded_note'));
     }
 
     public function test_comment_fragment_returns_five_then_ten_visible_comments(): void
