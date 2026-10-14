@@ -133,9 +133,9 @@
     background: rgba(255, 255, 255, 0.06);
 }
 
-.public-shell .nav-pill {
+.nav-pill {
     border: 1px solid var(--page-border);
-    background: color-mix(in srgb, var(--page-surface) 80%, transparent);
+    background: color-mix(in srgb, var(--page-surface) 82%, transparent);
     box-shadow: 0 10px 28px var(--page-shadow);
     backdrop-filter: blur(14px);
 }
