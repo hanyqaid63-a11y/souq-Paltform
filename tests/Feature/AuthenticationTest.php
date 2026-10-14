@@ -237,14 +237,14 @@ class AuthenticationTest extends TestCase
         $this->get(route('register'))->assertRedirect(route('home'));
     }
 
-    public function test_authenticated_home_page_greets_the_user(): void
+    public function test_authenticated_home_page_does_not_show_a_welcome_banner(): void
     {
         $user = User::factory()->create();
 
         $this->actingAs($user)
             ->get(route('home'))
             ->assertOk()
-            ->assertSee(__('ui.welcome', ['name' => $user->name]));
+            ->assertDontSee(__('ui.welcome', ['name' => $user->name]));
     }
 
     public function test_login_is_throttled_after_five_attempts_per_email_and_ip(): void

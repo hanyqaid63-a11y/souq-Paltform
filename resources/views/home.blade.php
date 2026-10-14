@@ -6,10 +6,6 @@
 @section('content')
     <section class="w-full space-y-6">
         @auth
-            <div class="flex items-center justify-between gap-3 rounded-3xl border border-[var(--page-border)] bg-[var(--page-surface)] px-5 py-4 shadow-sm shadow-[var(--page-shadow)]">
-                <h1 class="text-xl font-bold text-[var(--page-text)] sm:text-2xl">{{ __('ui.welcome', ['name' => auth()->user()->name]) }}</h1>
-            </div>
-
             @php
                 $activeStrikeCount = auth()->user()->activeStrikes()->count();
             @endphp
