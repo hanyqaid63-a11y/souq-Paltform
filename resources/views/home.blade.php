@@ -5,60 +5,11 @@
 
 @section('content')
     <section class="w-full space-y-6">
-        <header class="flex flex-col gap-5 rounded-3xl border border-[#827847]/60 bg-[#101b2a] p-5 shadow-xl shadow-black/20 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <div class="flex items-center gap-4">
-                <a class="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#d4b85c] text-xl font-bold text-[#111827]" href="{{ route('home') }}" aria-label="{{ __('ui.brand') }}">
-                    {{ __('ui.brand') }}
-                </a>
-                <div>
-                    @auth
-                        <h1 class="text-xl font-bold text-white">{{ __('ui.welcome', ['name' => auth()->user()->name]) }}</h1>
-                    @else
-                        <h1 class="text-xl font-bold text-white">{{ __('ui.brand') }}</h1>
-                    @endauth
-                    <p class="mt-1 text-sm text-slate-400">{{ __('ui.feed_title') }}</p>
-                </div>
+        @auth
+            <div class="flex items-center justify-between gap-3 rounded-3xl border border-[var(--page-border)] bg-[var(--page-surface)] px-5 py-4 shadow-sm shadow-[var(--page-shadow)]">
+                <h1 class="text-xl font-bold text-[var(--page-text)] sm:text-2xl">{{ __('ui.welcome', ['name' => auth()->user()->name]) }}</h1>
             </div>
 
-            <nav class="flex flex-wrap items-center gap-2" aria-label="{{ __('ui.brand') }}">
-                @auth
-                    @php
-                        $unreadNotificationCount = auth()->user()->unreadNotifications()->count();
-                    @endphp
-                    <a href="{{ route('notifications.index') }}" class="relative inline-flex items-center gap-2 rounded-xl border border-[#827847]/70 px-4 py-2 text-sm font-semibold text-[#e3c96f] transition hover:bg-[#d4b85c]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
-                        <span aria-hidden="true">🔔</span>
-                        <span>{{ __('ui.notifications_title') }}</span>
-                        @if ($unreadNotificationCount > 0)
-                            <span class="inline-flex min-w-5 items-center justify-center rounded-full bg-[#d4b85c] px-1.5 py-0.5 text-[10px] font-bold text-[#111827]">{{ $unreadNotificationCount }}</span>
-                        @endif
-                    </a>
-                    <a href="{{ route('profile') }}" class="rounded-xl border border-[#827847]/70 px-4 py-2 text-sm font-semibold text-[#e3c96f] transition hover:bg-[#d4b85c]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
-                        {{ __('ui.my_profile') }}
-                    </a>
-                    <a href="{{ route('posts.create') }}" class="rounded-xl bg-[#d4b85c] px-4 py-2 text-sm font-bold text-[#151a20] transition hover:bg-[#e1c96e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2d779]">
-                        {{ __('ui.create_post') }}
-                    </a>
-                    <a href="{{ route('my-posts') }}" class="rounded-xl border border-[#827847]/70 px-4 py-2 text-sm font-semibold text-[#e3c96f] transition hover:bg-[#d4b85c]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
-                        {{ __('ui.my_posts') }}
-                    </a>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="rounded-xl border border-slate-600 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
-                            {{ __('ui.logout') }}
-                        </button>
-                    </form>
-                @else
-                    <a href="{{ route('login') }}" class="rounded-xl border border-[#827847]/70 px-4 py-2 text-sm font-semibold text-[#e3c96f] transition hover:bg-[#d4b85c]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">
-                        {{ __('ui.login') }}
-                    </a>
-                    <a href="{{ route('register') }}" class="rounded-xl bg-[#d4b85c] px-4 py-2 text-sm font-bold text-[#151a20] transition hover:bg-[#e1c96e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2d779]">
-                        {{ __('ui.create_account') }}
-                    </a>
-                @endauth
-            </nav>
-        </header>
-
-        @auth
             @php
                 $activeStrikeCount = auth()->user()->activeStrikes()->count();
             @endphp
