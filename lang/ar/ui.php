@@ -9,6 +9,7 @@ return [
     'notifications_empty' => 'لا توجد إشعارات.',
     'notification_unread' => 'إشعار غير مقروء',
     'notification_comment_excerpt' => 'تعليقك: :excerpt',
+    'notification_new_comment' => 'علق :name على منشورك:',
     'notification_reason' => 'السبب: :reason',
     'notification_strike_count' => 'هذا هو الإنذار رقم :number من :limit',
     'notification_strike_warning' => 'عند الوصول إلى :limit إنذارات قد يتم حظر حسابك نهائيًا من المنصة',

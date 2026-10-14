@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
+use App\Notifications\NewCommentNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -50,10 +51,21 @@ class CreateComment
                 ]);
             }
 
-            return $lockedPost->comments()->create([
+            $comment = $lockedPost->comments()->create([
                 'user_id' => $lockedUser->getKey(),
                 'body' => $body,
             ]);
+
+            if ($lockedPost->user_id !== $lockedUser->getKey()) {
+                User::query()
+                    ->findOrFail($lockedPost->user_id)
+                    ->notify(new NewCommentNotification(
+                        commentBody: $comment->body,
+                        commenterName: $lockedUser->name,
+                    ));
+            }
+
+            return $comment;
         });
     }
 }

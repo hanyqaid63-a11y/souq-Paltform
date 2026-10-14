@@ -50,6 +50,44 @@ class CommentsFeatureTest extends TestCase
             ->assertDontSee('<script>alert(1)</script>', false);
     }
 
+    public function test_commenting_notifies_the_post_owner_with_the_comment_and_commenter_name(): void
+    {
+        $owner = User::factory()->create();
+        $commenter = User::factory()->create(['name' => '<i>Commenter</i>']);
+        $post = $this->publishedPost($owner);
+        $body = '<b>Comment content</b>';
+
+        $this->actingAs($commenter)
+            ->postJson(route('posts.comments.store', $post), ['body' => $body])
+            ->assertOk()
+            ->assertJsonPath('count', 1);
+
+        $notification = $owner->fresh()->notifications()->firstOrFail();
+        $this->assertSame('comment_added', $notification->data['kind']);
+        $this->assertSame($body, $notification->data['comment_body']);
+        $this->assertSame('<i>Commenter</i>', $notification->data['commenter_name']);
+        $this->assertSame(0, $commenter->fresh()->notifications()->count());
+
+        $this->actingAs($owner)
+            ->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('علق &lt;i&gt;Commenter&lt;/i&gt; على منشورك:', false)
+            ->assertSee('&lt;b&gt;Comment content&lt;/b&gt;', false)
+            ->assertDontSee('<b>Comment content</b>', false);
+    }
+
+    public function test_post_owner_does_not_get_a_notification_for_their_own_comment(): void
+    {
+        $owner = User::factory()->create();
+        $post = $this->publishedPost($owner);
+
+        $this->actingAs($owner)
+            ->postJson(route('posts.comments.store', $post), ['body' => 'My own comment'])
+            ->assertOk();
+
+        $this->assertSame(0, $owner->fresh()->notifications()->count());
+    }
+
     public function test_json_comment_creation_returns_an_escaped_server_rendered_fragment_and_count(): void
     {
         $post = $this->publishedPost();
@@ -71,7 +109,8 @@ class CommentsFeatureTest extends TestCase
 
     public function test_json_creation_rejects_guests_and_invalid_bodies_with_arabic_responses(): void
     {
-        $post = $this->publishedPost();
+        $owner = User::factory()->create();
+        $post = $this->publishedPost($owner);
 
         $this->postJson('/posts/'.$post->id.'/comments', ['body' => 'Guest'])
             ->assertUnauthorized()
@@ -84,6 +123,7 @@ class CommentsFeatureTest extends TestCase
             ->assertJsonPath('errors.body.0', __('validation.comments.body_required'));
 
         $this->assertDatabaseCount('comments', 0);
+        $this->assertSame(0, $owner->fresh()->notifications()->count());
     }
 
     public function test_guest_comment_login_link_sets_a_feed_return_target_for_a_published_post(): void

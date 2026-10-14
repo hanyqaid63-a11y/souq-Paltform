@@ -33,6 +33,9 @@
                                 <p class="mt-2 text-sm text-[var(--page-text-muted)]">{{ __('ui.notification_reason', ['reason' => $notification->data['reason'] ?? '']) }}</p>
                                 <p class="mt-2 text-sm font-semibold text-[var(--page-accent-strong)]">{{ __('ui.notification_strike_count', ['number' => $notification->data['strike_number'] ?? 0, 'limit' => $notification->data['strike_limit'] ?? config('souq.moderation.strike_limit', 3)]) }}</p>
                                 <p class="text-sm text-[var(--page-text-muted)]">{{ __('ui.notification_strike_warning', ['limit' => $notification->data['strike_limit'] ?? config('souq.moderation.strike_limit', 3)]) }}</p>
+                            @elseif ($kind === 'comment_added')
+                                <p class="text-sm font-semibold text-[var(--page-text)]">{{ __('ui.notification_new_comment', ['name' => $notification->data['commenter_name'] ?? '']) }}</p>
+                                <p class="mt-2 break-words whitespace-pre-line text-sm text-[var(--page-text-muted)]">{{ $notification->data['comment_body'] ?? '' }}</p>
                             @elseif ($kind === 'comment_removed_without_strike')
                                 <p class="text-sm text-[var(--page-text)]">{{ __('ui.notification_comment_removed_no_strike') }}</p>
                                 <p class="mt-2 text-sm text-[var(--page-text-muted)]">{{ __('ui.notification_reason', ['reason' => $notification->data['reason'] ?? '']) }}</p>
