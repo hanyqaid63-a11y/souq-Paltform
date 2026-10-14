@@ -4,7 +4,7 @@
 @section('main_class', 'min-h-screen w-full px-3 py-5 sm:px-6 sm:py-8')
 
 @section('content')
-    <div class="mx-auto w-full min-w-0 max-w-6xl space-y-5">
+    <div class="mx-auto w-full min-w-0 max-w-[960px] space-y-5">
         <a href="{{ route('home') }}" class="inline-flex rounded-lg text-sm font-semibold text-[#e3c96f] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d4b85c]">
             {{ __('ui.brand') }}
         </a>
@@ -15,8 +15,8 @@
             </p>
         @endif
 
-        <section class="rounded-3xl border border-[#827847]/50 bg-[#101b2a] shadow-2xl shadow-black/30" aria-labelledby="profile-heading">
-            <div class="relative aspect-[2.7/1] min-h-36 overflow-hidden rounded-t-3xl bg-gradient-to-l from-[#3c4652] via-[#263b48] to-[#78683d] sm:min-h-52">
+        <section class="overflow-hidden rounded-[30px] border border-[#827847]/50 bg-[#101b2a] shadow-2xl shadow-black/30" aria-labelledby="profile-heading">
+            <div class="relative aspect-[2.3/1] min-h-36 overflow-hidden bg-gradient-to-l from-[#3c4652] via-[#263b48] to-[#78683d] sm:aspect-[3.2/1] sm:min-h-52">
                 <img id="cover-preview" src="{{ $user->cover_url ?? '' }}" data-original-src="{{ $user->cover_url ?? '' }}" alt="" class="{{ $user->cover_url ? 'block' : 'hidden' }} size-full object-cover" @if (! $user->cover_url) hidden @endif>
                 <div id="cover-placeholder" class="absolute inset-0 bg-gradient-to-br from-[#17283a] via-[#38505d] to-[#887544] {{ $user->cover_url ? 'hidden' : '' }}" @if ($user->cover_url) hidden @endif aria-hidden="true"></div>
                 <div class="absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 bg-gradient-to-b from-black/70 to-transparent p-3 sm:p-5">
