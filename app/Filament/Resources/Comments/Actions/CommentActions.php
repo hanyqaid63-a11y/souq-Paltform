@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Comments\Actions;
 
 use App\Actions\ModerateComment;
+use App\Actions\PermanentlyDeleteContent;
 use App\Models\Admin;
 use App\Models\Comment;
 use Filament\Actions\Action;
@@ -11,6 +12,19 @@ use Filament\Forms\Components\Toggle;
 
 class CommentActions
 {
+    public static function permanentlyDelete(): Action
+    {
+        return Action::make('permanently_delete')
+            ->label('Delete permanently')
+            ->color('danger')
+            ->requiresConfirmation()
+            ->authorize(fn (Comment $record): bool => auth('admin')->user()?->can('forceDelete', $record) ?? false)
+            ->successNotificationTitle('Comment permanently deleted')
+            ->action(function (Comment $record, PermanentlyDeleteContent $permanentlyDeleteContent): void {
+                $permanentlyDeleteContent->handle(self::currentAdmin(), $record);
+            });
+    }
+
     public static function remove(): Action
     {
         return Action::make('remove')

@@ -30,6 +30,11 @@ class PostPolicy
         return $user->getKey() === $post->user_id;
     }
 
+    public function forceDelete(Admin $admin, Post $post): bool
+    {
+        return true;
+    }
+
     public function viewContactMetrics(User $user, Post $post): bool
     {
         return $user->getKey() === $post->user_id

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Posts\Tables;
 
+use App\Actions\PermanentlyDeleteContent;
 use App\Actions\ReviewPost;
 use App\Enums\PostStatus;
 use App\Filament\Resources\Posts\PostResource;
@@ -12,6 +13,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -79,6 +81,9 @@ class PostsTable
                         PostStatus::Removed->value => 'Removed',
                     ])
                     ->default(PostStatus::Pending->value),
+                Filter::make('older_than_week')
+                    ->label('Older than one week')
+                    ->query(fn (Builder $query): Builder => $query->where('created_at', '<', now()->subWeek())),
             ])
             ->defaultSort('created_at', 'asc')
             ->recordActions([
@@ -139,6 +144,15 @@ class PostsTable
                         PostStatus::Removed,
                         $data['reason'],
                     )),
+                Action::make('permanently_delete')
+                    ->label('Delete permanently')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->authorize(fn (Post $record): bool => auth('admin')->user()?->can('forceDelete', $record) ?? false)
+                    ->successNotificationTitle('Post permanently deleted')
+                    ->action(function (Post $record, PermanentlyDeleteContent $permanentlyDeleteContent): void {
+                        $permanentlyDeleteContent->handle(self::currentAdmin(), $record);
+                    }),
             ]);
     }
 

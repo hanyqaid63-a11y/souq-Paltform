@@ -5,6 +5,12 @@
 
 @section('content')
     <section class="w-full space-y-6">
+        @if (session('status'))
+            <p class="rounded-xl border border-[var(--page-success)]/40 bg-[var(--page-success)]/10 px-4 py-3 text-sm text-[var(--page-success)]" role="status">
+                {{ session('status') }}
+            </p>
+        @endif
+
         @auth
             @php
                 $activeStrikeCount = auth()->user()->activeStrikes()->count();

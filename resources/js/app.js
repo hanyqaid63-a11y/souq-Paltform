@@ -313,6 +313,45 @@ document.addEventListener('submit', async (event) => {
         return;
     }
 
+    if (form instanceof HTMLFormElement && form.matches('[data-comment-update-form]')) {
+        const comment = form.closest('[data-comment-id]');
+        const panel = form.closest('[data-inline-comments]');
+        const submitButton = form.querySelector('button[type="submit"]');
+        const formError = form.querySelector('[data-comment-edit-error]');
+
+        if (!comment || !panel) return;
+
+        event.preventDefault();
+        if (submitButton) submitButton.disabled = true;
+        if (formError) formError.textContent = '';
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken || '',
+                },
+                credentials: 'same-origin',
+                body: new FormData(form),
+            });
+            const payload = await readJson(response);
+            const template = document.createElement('template');
+            template.innerHTML = payload.html;
+            const updatedComment = template.content.querySelector('[data-comment-id]');
+
+            if (!updatedComment) throw new Error('تعذر تعديل التعليق.');
+
+            comment.replaceWith(updatedComment);
+        } catch (error) {
+            if (formError) formError.textContent = error.message;
+        } finally {
+            if (submitButton) submitButton.disabled = false;
+        }
+
+        return;
+    }
+
     if (!(form instanceof HTMLFormElement) || !form.matches('[data-comment-delete-form]')) return;
 
     const comment = form.closest('[data-comment-id]');

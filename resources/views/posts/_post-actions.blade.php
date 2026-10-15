@@ -40,7 +40,19 @@
         </a>
     </div>
     <div class="flex justify-center">
-        <span class="size-11" aria-hidden="true"></span>
+        @auth
+            <details class="relative">
+                <summary class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full px-3 text-sm font-semibold text-[var(--page-danger)] hover:bg-[var(--page-danger)]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-danger)]">{{ __('ui.report_content') }}</summary>
+                <form method="POST" action="{{ route('posts.reports.store', $post) }}" class="absolute end-0 top-full z-20 mt-2 w-72 space-y-2 rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] p-4 text-start shadow-xl shadow-[var(--page-shadow)]">
+                    @csrf
+                    <label for="post-report-{{ $post->id }}" class="block text-xs font-semibold text-[var(--page-text)]">{{ __('ui.report_reason') }}</label>
+                    <textarea id="post-report-{{ $post->id }}" name="reason" rows="3" maxlength="2000" required class="field-control w-full rounded-xl px-3 py-2 text-sm" placeholder="{{ __('ui.report_reason_placeholder') }}"></textarea>
+                    <button type="submit" class="rounded-lg border border-[var(--page-danger)]/50 px-3 py-2 text-xs font-semibold text-[var(--page-danger)] hover:bg-[var(--page-danger)]/10">{{ __('ui.submit_report') }}</button>
+                </form>
+            </details>
+        @else
+            <span class="size-11" aria-hidden="true"></span>
+        @endauth
     </div>
 </div>
 

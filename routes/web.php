@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\ContentReportController;
 use App\Http\Controllers\HomeFeedController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PostContactController;
@@ -69,7 +70,17 @@ Route::get('/posts/{post}/comments', [CommentController::class, 'index'])->name(
 Route::post('/posts/{post}/comments', [CommentController::class, 'store'])
     ->middleware('throttle:comment-create')
     ->name('posts.comments.store');
+Route::put('/comments/{comment}', [CommentController::class, 'update'])
+    ->middleware('auth')
+    ->name('comments.update');
 
 Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])
     ->middleware('auth')
     ->name('comments.destroy');
+
+Route::post('/posts/{post}/reports', [ContentReportController::class, 'storePost'])
+    ->middleware(['auth', 'throttle:5,1'])
+    ->name('posts.reports.store');
+Route::post('/comments/{comment}/reports', [ContentReportController::class, 'storeComment'])
+    ->middleware(['auth', 'throttle:5,1'])
+    ->name('comments.reports.store');

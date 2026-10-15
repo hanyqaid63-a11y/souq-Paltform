@@ -28,8 +28,19 @@ class CommentPolicy
 
     public function delete(User $user, Comment $comment): bool
     {
+        return $user->getKey() === $comment->user_id;
+    }
+
+    public function forceDelete(Admin $admin, Comment $comment): bool
+    {
+        return true;
+    }
+
+    public function update(User $user, Comment $comment): bool
+    {
         return $user->getKey() === $comment->user_id
-            || $user->getKey() === $comment->post?->user_id;
+            && ! $user->isBlocked()
+            && $comment->status === CommentStatus::Visible;
     }
 
     public function remove(Admin $admin, Comment $comment): bool

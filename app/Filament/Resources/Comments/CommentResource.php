@@ -115,6 +115,7 @@ class CommentResource extends Resource
                     ->authorize(fn (Comment $record): bool => auth('admin')->user()?->can('view', $record) ?? false),
                 CommentActions::remove(),
                 CommentActions::restore(),
+                CommentActions::permanentlyDelete(),
             ])
             ->defaultSort('created_at', 'desc');
     }

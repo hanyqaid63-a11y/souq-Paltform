@@ -39,6 +39,22 @@
                             @elseif ($kind === 'comment_removed_without_strike')
                                 <p class="text-sm text-[var(--page-text)]">{{ __('ui.notification_comment_removed_no_strike') }}</p>
                                 <p class="mt-2 text-sm text-[var(--page-text-muted)]">{{ __('ui.notification_reason', ['reason' => $notification->data['reason'] ?? '']) }}</p>
+                            @elseif (in_array($kind, ['content_report_submitted', 'content_report_reviewed'], true))
+                                <p class="text-sm font-semibold text-[var(--page-text)]">{{ $notification->data['message'] ?? '' }}</p>
+                                <p class="mt-2 text-sm text-[var(--page-text-muted)]">
+                                    {{ __('ui.notification_report_target_'.$notification->data['target_type']) }}
+                                    · {{ __('ui.notification_report_status_'.$notification->data['status']) }}
+                                </p>
+                                <p class="mt-2 break-words whitespace-pre-line text-sm text-[var(--page-text)]">{{ $notification->data['reported_content'] ?? '' }}</p>
+                                <p class="mt-2 text-sm text-[var(--page-text-muted)]">{{ __('ui.notification_report_reason', ['reason' => $notification->data['reason'] ?? '']) }}</p>
+                                @if ($kind === 'content_report_reviewed')
+                                    <p class="mt-2 text-sm text-[var(--page-text-muted)]">
+                                        {{ __('ui.notification_report_action', ['action' => $notification->data['moderation_action_label'] ?? __('ui.report_action_none')]) }}
+                                    </p>
+                                    @if (filled($notification->data['review_note'] ?? null))
+                                        <p class="mt-2 text-sm text-[var(--page-text-muted)]">{{ __('ui.notification_report_review_note', ['note' => $notification->data['review_note']]) }}</p>
+                                    @endif
+                                @endif
                             @elseif ($kind === 'strike_revoked')
                                 <p class="text-sm font-semibold text-[var(--page-success)]">{{ __('ui.notification_strike_revoked') }}</p>
                             @else

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateComment;
 use App\Actions\DeleteComment;
+use App\Actions\UpdateComment;
 use App\Enums\PostStatus;
 use App\Models\Comment;
 use App\Models\Post;
@@ -70,31 +71,10 @@ class CommentController extends Controller
             return redirect()->route('login');
         }
 
-        $body = $request->input('body');
-        $body = is_string($body)
-            ? trim(preg_replace(
-                '/[\x00-\x09\x0B\x0C\x0E-\x1F\x7F]/u',
-                '',
-                str_replace(["\r\n", "\r"], "\n", $body),
-            ) ?? '')
-            : $body;
-
         try {
-            $validated = Validator::make(
-                ['body' => $body],
-                ['body' => ['required', 'string', 'max:'.(int) config('souq.comments.max_length')]],
-                [
-                    'body.required' => __('validation.comments.body_required'),
-                    'body.string' => __('validation.comments.body_string'),
-                    'body.max' => __('validation.comments.body_max', [
-                        'max' => (int) config('souq.comments.max_length'),
-                    ]),
-                ],
-                ['body' => __('validation.attributes.comment')],
-            )->validate();
-
+            $body = $this->validatedCommentBody($request);
             Gate::forUser($user)->authorize('create', [Comment::class, $post]);
-            $comment = $createComment->handle($user, $post, $validated['body']);
+            $comment = $createComment->handle($user, $post, $body);
         } catch (ValidationException $exception) {
             if ($request->expectsJson()) {
                 throw $exception;
@@ -117,6 +97,37 @@ class CommentController extends Controller
             ->with('status', __('ui.comment_added'));
     }
 
+    public function update(Request $request, Comment $comment, UpdateComment $updateComment): RedirectResponse|JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        try {
+            $updatedComment = $updateComment->handle(
+                $user,
+                $comment,
+                $this->validatedCommentBody($request),
+            );
+        } catch (ValidationException $exception) {
+            if ($request->expectsJson()) {
+                throw $exception;
+            }
+
+            throw $exception->redirectTo(route('home').'#post-'.$comment->post_id.'-comments');
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'html' => view('posts._comment-item', ['comment' => $updatedComment])->render(),
+                'count' => Comment::query()->visible()->where('post_id', $comment->post_id)->count(),
+            ]);
+        }
+
+        return redirect()
+            ->to(route('home').'#post-'.$comment->post_id.'-comments')
+            ->with('status', __('ui.comment_updated'));
+    }
+
     public function destroy(Request $request, Comment $comment, DeleteComment $deleteComment): RedirectResponse|JsonResponse
     {
         $user = $request->user();
@@ -133,5 +144,32 @@ class CommentController extends Controller
         }
 
         return back()->with('status', __('ui.comment_deleted'));
+    }
+
+    private function validatedCommentBody(Request $request): string
+    {
+        $body = $request->input('body');
+        $body = is_string($body)
+            ? trim(preg_replace(
+                '/[\x00-\x09\x0B\x0C\x0E-\x1F\x7F]/u',
+                '',
+                str_replace(["\r\n", "\r"], "\n", $body),
+            ) ?? '')
+            : $body;
+
+        $validated = Validator::make(
+            ['body' => $body],
+            ['body' => ['required', 'string', 'max:'.(int) config('souq.comments.max_length')]],
+            [
+                'body.required' => __('validation.comments.body_required'),
+                'body.string' => __('validation.comments.body_string'),
+                'body.max' => __('validation.comments.body_max', [
+                    'max' => (int) config('souq.comments.max_length'),
+                ]),
+            ],
+            ['body' => __('validation.attributes.comment')],
+        )->validate();
+
+        return $validated['body'];
     }
 }

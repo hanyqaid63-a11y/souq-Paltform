@@ -198,19 +198,118 @@ class CommentsFeatureTest extends TestCase
             ->assertForbidden();
         $this->assertModelExists($comment);
 
+        $this->actingAs($owner)
+            ->deleteJson(route('comments.destroy', $comment))
+            ->assertForbidden();
+        $this->assertModelExists($comment);
+
         $this->actingAs($author)
             ->deleteJson(route('comments.destroy', $comment))
             ->assertOk()
             ->assertJsonPath('deleted', true)
             ->assertJsonPath('count', 0);
         $this->assertModelMissing($comment);
+    }
 
-        $ownerComment = Comment::factory()->for($post)->for($author)->create();
-        $this->actingAs($owner)
-            ->deleteJson(route('comments.destroy', $ownerComment))
+    public function test_comment_author_can_edit_their_comment_but_other_users_cannot(): void
+    {
+        $owner = User::factory()->create();
+        $author = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $post = $this->publishedPost($owner);
+        $comment = Comment::factory()->for($post)->for($author)->create([
+            'body' => 'Original comment',
+        ]);
+
+        $this->get(route('posts.comments.index', $post))
             ->assertOk()
-            ->assertJsonPath('deleted', true);
-        $this->assertModelMissing($ownerComment);
+            ->assertDontSee('data-comment-update-form', false)
+            ->assertDontSee('data-comment-delete-form', false);
+        $this->actingAs($author)
+            ->get(route('posts.comments.index', $post))
+            ->assertOk()
+            ->assertSee('data-comment-update-form', false)
+            ->assertSee('data-comment-delete-form', false);
+
+        $this->actingAs($owner)
+            ->putJson(route('comments.update', $comment), ['body' => 'Owner edit'])
+            ->assertForbidden();
+        $this->actingAs($otherUser)
+            ->putJson(route('comments.update', $comment), ['body' => 'Other edit'])
+            ->assertForbidden();
+        $this->assertSame('Original comment', $comment->fresh()->body);
+
+        $response = $this->actingAs($author)
+            ->putJson(route('comments.update', $comment), ['body' => '<script>Edited</script>']);
+
+        $response->assertOk()->assertJsonPath('count', 1);
+        $this->assertStringContainsString('&lt;script&gt;Edited&lt;/script&gt;', $response->json('html'));
+        $this->assertStringNotContainsString('<script>Edited</script>', $response->json('html'));
+        $this->assertDatabaseHas('comments', [
+            'id' => $comment->id,
+            'body' => '<script>Edited</script>',
+        ]);
+    }
+
+    public function test_guest_cannot_update_a_comment(): void
+    {
+        $comment = Comment::factory()->create();
+
+        $this->putJson(route('comments.update', $comment), ['body' => 'Attempted edit'])
+            ->assertUnauthorized();
+
+        $this->assertModelExists($comment);
+    }
+
+    public function test_author_can_update_a_comment_without_javascript(): void
+    {
+        $author = User::factory()->create();
+        $post = $this->publishedPost();
+        $comment = Comment::factory()->for($post)->for($author)->create();
+
+        $this->actingAs($author)
+            ->put(route('comments.update', $comment), ['body' => 'Updated without JavaScript'])
+            ->assertRedirect(route('home').'#post-'.$post->id.'-comments')
+            ->assertSessionHas('status', __('ui.comment_updated'));
+
+        $this->assertDatabaseHas('comments', [
+            'id' => $comment->id,
+            'body' => 'Updated without JavaScript',
+        ]);
+    }
+
+    public function test_blocked_user_cannot_edit_their_own_comment(): void
+    {
+        $author = User::factory()->create(['blocked_at' => now()]);
+        $comment = Comment::factory()->for($this->publishedPost())->for($author)->create();
+
+        $this->actingAs($author)
+            ->putJson(route('comments.update', $comment), ['body' => 'Attempted edit'])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('comments', [
+            'id' => $comment->id,
+            'body' => $comment->body,
+        ]);
+    }
+
+    public function test_author_cannot_edit_a_removed_comment(): void
+    {
+        $author = User::factory()->create();
+        $comment = Comment::factory()
+            ->for($this->publishedPost())
+            ->for($author)
+            ->create(['status' => CommentStatus::Removed]);
+
+        $this->actingAs($author)
+            ->putJson(route('comments.update', $comment), ['body' => 'Attempted edit'])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('comments', [
+            'id' => $comment->id,
+            'body' => $comment->body,
+            'status' => CommentStatus::Removed->value,
+        ]);
     }
 
     public function test_feed_card_has_the_contact_comment_and_empty_action_slots(): void
@@ -440,7 +539,7 @@ class CommentsFeatureTest extends TestCase
         $this->assertDatabaseCount('comments', 5);
     }
 
-    public function test_author_and_post_owner_can_delete_but_other_users_cannot(): void
+    public function test_author_can_delete_but_post_owner_and_other_users_cannot(): void
     {
         $owner = User::factory()->create();
         $author = User::factory()->create();
@@ -461,8 +560,8 @@ class CommentsFeatureTest extends TestCase
         $ownerComment = Comment::factory()->for($post)->for($author)->create();
         $this->actingAs($owner)
             ->delete(route('comments.destroy', $ownerComment))
-            ->assertRedirect();
-        $this->assertModelMissing($ownerComment);
+            ->assertForbidden();
+        $this->assertModelExists($ownerComment);
     }
 
     public function test_guest_cannot_delete_a_comment(): void
