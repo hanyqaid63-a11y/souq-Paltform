@@ -269,15 +269,16 @@ class PlatformAdvertisementManagementTest extends TestCase
             ->assertSee('01012345678')
             ->assertSee('WhatsApp opens');
 
-        $content = (string) $response->getContent();
-        $this->assertMatchesRegularExpression(
-            '/<td[^>]*>Right<\/td>.*?<td[^>]*>1<\/td>.*?<td[^>]*>2<\/td>/s',
-            $content,
-        );
-        $this->assertMatchesRegularExpression(
-            '/<td[^>]*>Left<\/td>.*?<td[^>]*>1<\/td>.*?<td[^>]*>1<\/td>/s',
-            $content,
-        );
+        $response->assertSeeInOrder([
+            'Left placement',
+            'Slot 1',
+            '1',
+            '01112345678',
+            'Right placement',
+            'Slot 1',
+            '2',
+            '01012345678',
+        ]);
     }
 
     public function test_only_supervisors_can_manage_platform_advertisements(): void

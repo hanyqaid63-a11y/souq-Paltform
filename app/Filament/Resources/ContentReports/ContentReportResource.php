@@ -62,14 +62,20 @@ class ContentReportResource extends Resource
                     ->label('Target')
                     ->formatStateUsing(fn (string $state): string => $state === Post::class ? 'Post' : 'Comment'),
                 TextColumn::make('reportable_id')
-                    ->label('Target ID'),
+                    ->label('Target ID')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('reported_content')
                     ->label('Reported content')
                     ->wrap()
+                    ->grow()
+                    ->lineClamp(4)
+                    ->tooltip(fn (ContentReport $record): string => $record->reported_content)
                     ->searchable(),
                 TextColumn::make('reason')
                     ->label('Report reason')
                     ->wrap()
+                    ->lineClamp(3)
+                    ->tooltip(fn (ContentReport $record): string => $record->reason)
                     ->searchable(),
                 TextColumn::make('reporter.name')
                     ->label('Reported by')
@@ -92,11 +98,19 @@ class ContentReportResource extends Resource
                     })
                     ->sortable(),
                 TextColumn::make('created_at')->label('Submitted')->dateTime('M j, Y H:i')->sortable(),
-                TextColumn::make('reviewer.name')->label('Reviewed by'),
+                TextColumn::make('reviewer.name')
+                    ->label('Reviewed by')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('moderation_action')
                     ->label('Action taken')
-                    ->formatStateUsing(fn (?string $state): string => ContentReportAction::tryFrom($state ?? '')?->label() ?? 'Not reviewed'),
-                TextColumn::make('review_note')->label('Review note')->wrap()->toggleable(),
+                    ->formatStateUsing(fn (?string $state): string => ContentReportAction::tryFrom($state ?? '')?->label() ?? 'Not reviewed')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('review_note')
+                    ->label('Review note')
+                    ->wrap()
+                    ->lineClamp(2)
+                    ->tooltip(fn (ContentReport $record): ?string => $record->review_note)
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')

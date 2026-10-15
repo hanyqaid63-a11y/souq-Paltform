@@ -82,7 +82,7 @@
                 <p class="border-b border-slate-700 pb-5 text-sm text-slate-300"><a href="{{ route('login', ['comment_post' => $post->id]) }}" class="font-semibold text-[#e3c96f] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b85c]">{{ __('ui.login_to_comment') }}</a></p>
             @endauth
 
-            <div class="divide-y divide-slate-700">
+            <div class="grid gap-3">
                 @forelse ($comments as $comment)
                     @include('posts._comment-item', ['comment' => $comment])
                 @empty

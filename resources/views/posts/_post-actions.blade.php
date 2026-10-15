@@ -58,7 +58,7 @@
 
 @if ($inlineComments)
     <section id="{{ $commentsPanelId }}" data-inline-comments hidden class="border-t border-[var(--page-border)]">
-        <div data-comment-list role="list" aria-live="polite" aria-busy="false" class="divide-y divide-[var(--page-border)] px-4 sm:px-5"></div>
+        <div data-comment-list role="list" aria-live="polite" aria-busy="false" class="grid gap-3 px-4 py-3 sm:px-5"></div>
         <p data-comments-load-error class="hidden px-4 py-3 text-sm text-red-300 sm:px-5" role="alert"></p>
         <div class="px-4 py-3 text-center sm:px-5">
             <button type="button" data-comments-more hidden class="min-h-11 rounded-lg px-4 text-sm font-semibold text-[var(--page-accent)] underline underline-offset-4 hover:text-[var(--page-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">{{ __('ui.show_more') }}</button>
