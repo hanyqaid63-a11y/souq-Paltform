@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\CommentStatus;
 use App\Enums\PostStatus;
 use App\Models\HomeBanner;
+use App\Models\PlatformAdvertisement;
 use App\Models\Post;
 use Illuminate\View\View;
 
@@ -34,6 +35,20 @@ class HomeFeedController extends Controller
             ->whereNotNull('image_path')
             ->first();
 
-        return view('home', compact('homeBanner', 'posts'));
+        $platformAdvertisements = PlatformAdvertisement::query()
+            ->where('is_active', true)
+            ->whereNotNull('image_path')
+            ->whereNotNull('alt_text')
+            ->where('alt_text', '!=', '')
+            ->whereNotNull('whatsapp_number')
+            ->where('whatsapp_number', '!=', '')
+            ->orderBy('side')
+            ->orderBy('sort_order')
+            ->get(['id', 'side', 'sort_order', 'image_path', 'alt_text', 'whatsapp_number']);
+
+        $leftAdvertisements = $platformAdvertisements->where('side', 'left')->values();
+        $rightAdvertisements = $platformAdvertisements->where('side', 'right')->values();
+
+        return view('home', compact('homeBanner', 'leftAdvertisements', 'platformAdvertisements', 'posts', 'rightAdvertisements'));
     }
 }

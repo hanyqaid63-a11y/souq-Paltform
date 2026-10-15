@@ -6,6 +6,7 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\ContentReportController;
 use App\Http\Controllers\HomeFeedController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PlatformAdvertisementContactController;
 use App\Http\Controllers\PostContactController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostImageController;
@@ -13,6 +14,10 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeFeedController::class)->name('home');
+
+Route::post('/platform-advertisements/{platformAdvertisement}/contact', [PlatformAdvertisementContactController::class, 'store'])
+    ->middleware('throttle:post-contact')
+    ->name('platform-advertisements.contact');
 
 Route::post('/posts/{post}/contact', [PostContactController::class, 'store'])
     ->middleware('throttle:post-contact')
