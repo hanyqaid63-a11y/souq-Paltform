@@ -34,6 +34,7 @@ class PlatformAdvertisementManagementTest extends TestCase
         PlatformAdvertisement::query()->whereKey(1)->update([
             'image_path' => 'platform-advertisements/right-top.webp',
             'alt_text' => 'Right side advertisement',
+            'description' => 'Discover our latest offer.',
             'whatsapp_number' => '01012345678',
             'is_active' => true,
         ]);
@@ -70,7 +71,9 @@ class PlatformAdvertisementManagementTest extends TestCase
             ->assertSee('target="_blank"', false)
             ->assertSee('rel="noopener"', false)
             ->assertSee('method="POST"', false)
-            ->assertSee('إعلان ممول من سوق')
+            ->assertSee('ممول')
+            ->assertSee('Discover our latest offer.')
+            ->assertDontSee('إعلان ممول من سوق')
             ->assertDontSee('Hidden advertisement');
 
         $this->assertSame(2, substr_count($content, 'data-ad-location="feed"'));
@@ -117,6 +120,7 @@ class PlatformAdvertisementManagementTest extends TestCase
             ->test(EditPlatformAdvertisement::class, ['record' => 1])
             ->fillForm([
                 'alt_text' => 'New sponsored offer',
+                'description' => 'A special offer for customers.',
                 'whatsapp_number' => '01012345678',
                 'is_active' => true,
             ])
@@ -128,6 +132,7 @@ class PlatformAdvertisementManagementTest extends TestCase
         $advertisement = PlatformAdvertisement::query()->findOrFail(1);
         $this->assertTrue($advertisement->is_active);
         $this->assertSame('New sponsored offer', $advertisement->alt_text);
+        $this->assertSame('A special offer for customers.', $advertisement->description);
         $this->assertSame('01012345678', $advertisement->whatsapp_number);
         $this->assertNotSame($oldImagePath, $advertisement->image_path);
         Storage::disk('public')->assertMissing($oldImagePath);
@@ -177,6 +182,36 @@ class PlatformAdvertisementManagementTest extends TestCase
 
         $this->assertNull(PlatformAdvertisement::query()->findOrFail(1)->image_path);
         $this->assertFalse(PlatformAdvertisement::query()->findOrFail(1)->is_active);
+    }
+
+    public function test_supervisor_can_replace_a_previous_invalid_value_with_a_valid_whatsapp_number(): void
+    {
+        Storage::fake('public');
+        $admin = Admin::factory()->create();
+        Storage::disk('public')->put('platform-advertisements/existing.webp', $this->webpBytes());
+        PlatformAdvertisement::query()->whereKey(1)->update([
+            'image_path' => 'platform-advertisements/existing.webp',
+            'alt_text' => 'Existing offer',
+            'whatsapp_number' => null,
+        ]);
+
+        $component = Livewire::actingAs($admin, 'admin')
+            ->test(EditPlatformAdvertisement::class, ['record' => 1])
+            ->fillForm([
+                'alt_text' => 'Existing offer',
+                'whatsapp_number' => 'https://s10.app/Vw93Mm',
+                'is_active' => true,
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['whatsapp_number']);
+
+        $component->set('data.whatsapp_number', '01025253389')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $advertisement = PlatformAdvertisement::query()->findOrFail(1);
+        $this->assertSame('01025253389', $advertisement->whatsapp_number);
+        $this->assertTrue($advertisement->is_active);
     }
 
     public function test_active_advertisement_click_is_recorded_before_redirecting_to_whatsapp(): void

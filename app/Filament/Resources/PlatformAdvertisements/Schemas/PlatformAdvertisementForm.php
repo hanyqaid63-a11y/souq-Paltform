@@ -4,6 +4,7 @@ namespace App\Filament\Resources\PlatformAdvertisements\Schemas;
 
 use App\Support\EgyptianMobileNumber;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Utilities\Get;
@@ -35,6 +36,11 @@ class PlatformAdvertisementForm
                     ->maxLength(255)
                     ->required(fn (Get $get): bool => (bool) $get('is_active'))
                     ->helperText('Describe the image for screen readers.'),
+                Textarea::make('description')
+                    ->label('Advertisement description')
+                    ->maxLength(500)
+                    ->rows(3)
+                    ->helperText('Shown with the advertisement.'),
                 TextInput::make('whatsapp_number')
                     ->label('Advertiser WhatsApp number')
                     ->tel()

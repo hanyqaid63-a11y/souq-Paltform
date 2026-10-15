@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['image_path', 'alt_text', 'whatsapp_number', 'is_active'])]
+#[Fillable(['image_path', 'alt_text', 'description', 'whatsapp_number', 'is_active'])]
 class PlatformAdvertisement extends Model
 {
     public function clicks(): HasMany

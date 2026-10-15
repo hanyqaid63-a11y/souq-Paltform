@@ -17,8 +17,8 @@
             <img
                 src="{{ $advertisement->image_url }}"
                 alt="{{ $advertisement->alt_text }}"
-                width="300"
-                height="300"
+                width="600"
+                height="600"
                 class="aspect-square w-full object-cover"
                 loading="lazy"
             >
@@ -26,6 +26,12 @@
     </form>
 
     <span class="absolute start-2 top-2 rounded-full bg-black/70 px-2.5 py-1 text-xs font-semibold text-white">
-        إعلان ممول من سوق
+        ممول
     </span>
+
+    @if (filled($advertisement->description))
+        <p class="break-words px-3 py-3 text-sm leading-6 text-[var(--page-text)] sm:px-4">
+            {{ $advertisement->description }}
+        </p>
+    @endif
 </article>

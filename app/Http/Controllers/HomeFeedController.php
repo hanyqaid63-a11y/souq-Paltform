@@ -44,7 +44,7 @@ class HomeFeedController extends Controller
             ->where('whatsapp_number', '!=', '')
             ->orderBy('side')
             ->orderBy('sort_order')
-            ->get(['id', 'side', 'sort_order', 'image_path', 'alt_text', 'whatsapp_number']);
+            ->get(['id', 'side', 'sort_order', 'image_path', 'alt_text', 'description', 'whatsapp_number']);
 
         $leftAdvertisements = $platformAdvertisements->where('side', 'left')->values();
         $rightAdvertisements = $platformAdvertisements->where('side', 'right')->values();

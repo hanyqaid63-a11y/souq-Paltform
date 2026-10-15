@@ -1,14 +1,14 @@
 @extends('layouts.app')
 
 @section('title', __('ui.feed_title'))
-@section('main_class', 'mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8')
+@section('main_class', 'mx-auto w-full max-w-[92rem] px-4 py-6 sm:px-6 sm:py-8')
 
 @section('content')
     @php
         $mobileAdvertisementIndex = 0;
     @endphp
 
-    <div class="mx-auto grid w-full grid-cols-1 gap-6 xl:grid-cols-[9.5rem_minmax(0,56rem)_9.5rem] xl:justify-center xl:gap-4">
+    <div class="mx-auto grid w-full grid-cols-1 gap-6 xl:grid-cols-[11rem_minmax(0,56rem)_11rem] xl:justify-center xl:gap-4 2xl:grid-cols-[14rem_minmax(0,56rem)_14rem]">
         <aside class="hidden xl:block" aria-label="إعلانات ممولة على الجانب الأيمن" data-ad-location="right">
             <div class="sticky top-24 grid content-start gap-6">
                 @foreach ($rightAdvertisements as $advertisement)
