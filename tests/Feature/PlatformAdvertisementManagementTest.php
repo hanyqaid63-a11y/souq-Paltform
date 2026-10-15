@@ -74,6 +74,8 @@ class PlatformAdvertisementManagementTest extends TestCase
             ->assertSee('ممول')
             ->assertSee('Discover our latest offer.')
             ->assertDontSee('إعلان ممول من سوق')
+            ->assertSee('class="hidden pt-16 xl:block"', false)
+            ->assertSee('sticky top-32 grid content-start gap-6', false)
             ->assertDontSee('Hidden advertisement');
 
         $this->assertSame(2, substr_count($content, 'data-ad-location="feed"'));

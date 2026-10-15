@@ -9,8 +9,8 @@
     @endphp
 
     <div class="mx-auto grid w-full grid-cols-1 gap-6 xl:grid-cols-[11rem_minmax(0,56rem)_11rem] xl:justify-center xl:gap-4 2xl:grid-cols-[14rem_minmax(0,56rem)_14rem]">
-        <aside class="hidden xl:block" aria-label="إعلانات ممولة على الجانب الأيمن" data-ad-location="right">
-            <div class="sticky top-24 grid content-start gap-6">
+        <aside class="hidden pt-16 xl:block" aria-label="إعلانات ممولة على الجانب الأيمن" data-ad-location="right">
+            <div class="sticky top-32 grid content-start gap-6">
                 @foreach ($rightAdvertisements as $advertisement)
                     <x-platform-advertisement :advertisement="$advertisement" />
                 @endforeach
@@ -146,8 +146,8 @@
             </nav>
         </section>
 
-        <aside class="hidden xl:block" aria-label="إعلانات ممولة على الجانب الأيسر" data-ad-location="left">
-            <div class="sticky top-24 grid content-start gap-6">
+        <aside class="hidden pt-16 xl:block" aria-label="إعلانات ممولة على الجانب الأيسر" data-ad-location="left">
+            <div class="sticky top-32 grid content-start gap-6">
                 @foreach ($leftAdvertisements as $advertisement)
                     <x-platform-advertisement :advertisement="$advertisement" />
                 @endforeach
