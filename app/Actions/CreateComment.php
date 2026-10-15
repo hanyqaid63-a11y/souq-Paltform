@@ -2,12 +2,16 @@
 
 namespace App\Actions;
 
+use App\Models\Admin;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
 use App\Notifications\NewCommentNotification;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class CreateComment
@@ -57,12 +61,36 @@ class CreateComment
             ]);
 
             if ($lockedPost->user_id !== $lockedUser->getKey()) {
-                User::query()
-                    ->findOrFail($lockedPost->user_id)
-                    ->notify(new NewCommentNotification(
-                        commentBody: $comment->body,
-                        commenterName: $lockedUser->name,
-                    ));
+                $owner = User::query()->findOrFail($lockedPost->user_id);
+                $commentCreatedAt = $comment->created_at->toIso8601String();
+
+                $owner->notify(new NewCommentNotification(
+                    commentBody: $comment->body,
+                    commenterName: $lockedUser->name,
+                    postId: (int) $lockedPost->getKey(),
+                    postCaption: $lockedPost->caption,
+                    commentCreatedAt: $commentCreatedAt,
+                ));
+
+                $notificationBody = implode("\n", [
+                    'Commenter: '.$lockedUser->name,
+                    'Post #'.$lockedPost->getKey().': '.Str::limit($lockedPost->caption, 160),
+                    'Comment: '.$comment->body,
+                    'Date: '.$comment->created_at->timezone('Africa/Cairo')->format('M j, Y H:i'),
+                ]);
+
+                Admin::query()->each(function (Admin $admin) use ($lockedPost, $notificationBody): void {
+                    FilamentNotification::make()
+                        ->title('New comment on a post')
+                        ->body($notificationBody)
+                        ->actions([
+                            Action::make('view')
+                                ->label('View post')
+                                ->url(route('posts.show', $lockedPost).'#comments')
+                                ->markAsRead(),
+                        ])
+                        ->sendToDatabase($admin);
+                });
             }
 
             return $comment;

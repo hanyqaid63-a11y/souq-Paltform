@@ -52,7 +52,15 @@
                                 <p class="text-sm text-[var(--page-text-muted)]">{{ __('ui.notification_strike_warning', ['limit' => $notification->data['strike_limit'] ?? config('souq.moderation.strike_limit', 3)]) }}</p>
                             @elseif ($kind === 'comment_added')
                                 <p class="text-sm font-semibold text-[var(--page-text)]">{{ __('ui.notification_new_comment', ['name' => $notification->data['commenter_name'] ?? '']) }}</p>
+                                @if (isset($notification->data['post_id']))
+                                    <a href="{{ route('posts.show', $notification->data['post_id']).'#comments' }}" class="mt-2 inline-block text-sm font-semibold text-[var(--page-accent)] underline underline-offset-4">
+                                        {{ __('ui.notification_comment_post', ['post' => $notification->data['post_caption'] ?? '']) }}
+                                    </a>
+                                @endif
                                 <p class="mt-2 break-words whitespace-pre-line text-sm text-[var(--page-text-muted)]">{{ $notification->data['comment_body'] ?? '' }}</p>
+                                <time class="mt-2 block text-xs text-[var(--page-text-muted)]" datetime="{{ $notification->data['comment_created_at'] ?? $notification->created_at->toIso8601String() }}">
+                                    {{ __('ui.notification_comment_date', ['date' => \Illuminate\Support\Carbon::parse($notification->data['comment_created_at'] ?? $notification->created_at)->timezone('Africa/Cairo')->format('Y-m-d H:i')]) }}
+                                </time>
                             @elseif ($kind === 'comment_removed_without_strike')
                                 <p class="text-sm text-[var(--page-text)]">{{ __('ui.notification_comment_removed_no_strike') }}</p>
                                 <p class="mt-2 text-sm text-[var(--page-text-muted)]">{{ __('ui.notification_reason', ['reason' => $notification->data['reason'] ?? '']) }}</p>

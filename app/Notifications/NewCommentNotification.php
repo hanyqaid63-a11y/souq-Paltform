@@ -12,6 +12,9 @@ class NewCommentNotification extends Notification
     public function __construct(
         public string $commentBody,
         public string $commenterName,
+        public int $postId,
+        public string $postCaption,
+        public string $commentCreatedAt,
     ) {}
 
     /**
@@ -23,7 +26,7 @@ class NewCommentNotification extends Notification
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, int|string>
      */
     public function toDatabase(object $notifiable): array
     {
@@ -31,6 +34,9 @@ class NewCommentNotification extends Notification
             'kind' => 'comment_added',
             'comment_body' => $this->commentBody,
             'commenter_name' => $this->commenterName,
+            'post_id' => $this->postId,
+            'post_caption' => $this->postCaption,
+            'comment_created_at' => $this->commentCreatedAt,
         ];
     }
 }

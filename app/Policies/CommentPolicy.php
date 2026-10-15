@@ -31,6 +31,11 @@ class CommentPolicy
         return $user->getKey() === $comment->user_id;
     }
 
+    public function report(User $user, Comment $comment): bool
+    {
+        return $user->getKey() !== $comment->user_id;
+    }
+
     public function forceDelete(Admin $admin, Comment $comment): bool
     {
         return true;

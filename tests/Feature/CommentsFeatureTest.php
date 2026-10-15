@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\CommentStatus;
 use App\Enums\PostStatus;
+use App\Models\Admin;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
@@ -52,9 +53,12 @@ class CommentsFeatureTest extends TestCase
 
     public function test_commenting_notifies_the_post_owner_with_the_comment_and_commenter_name(): void
     {
+        $this->travelTo('2026-10-15 15:00:00');
         $owner = User::factory()->create();
         $commenter = User::factory()->create(['name' => '<i>Commenter</i>']);
         $post = $this->publishedPost($owner);
+        $post->update(['caption' => 'Post being discussed']);
+        $admins = Admin::factory()->count(2)->create();
         $body = '<b>Comment content</b>';
 
         $this->actingAs($commenter)
@@ -66,26 +70,43 @@ class CommentsFeatureTest extends TestCase
         $this->assertSame('comment_added', $notification->data['kind']);
         $this->assertSame($body, $notification->data['comment_body']);
         $this->assertSame('<i>Commenter</i>', $notification->data['commenter_name']);
+        $this->assertSame($post->id, $notification->data['post_id']);
+        $this->assertSame('Post being discussed', $notification->data['post_caption']);
+        $this->assertSame('2026-10-15T15:00:00+00:00', $notification->data['comment_created_at']);
         $this->assertSame(0, $commenter->fresh()->notifications()->count());
 
         $this->actingAs($owner)
             ->get(route('notifications.index'))
             ->assertOk()
             ->assertSee('علق &lt;i&gt;Commenter&lt;/i&gt; على منشورك:', false)
+            ->assertSee(route('posts.show', $post).'#comments', false)
+            ->assertSee('Post being discussed')
             ->assertSee('&lt;b&gt;Comment content&lt;/b&gt;', false)
+            ->assertSee('التاريخ والوقت: 2026-10-15 18:00')
             ->assertDontSee('<b>Comment content</b>', false);
+
+        foreach ($admins as $admin) {
+            $adminNotification = $admin->fresh()->notifications()->firstOrFail();
+            $this->assertSame('New comment on a post', $adminNotification->data['title']);
+            $this->assertStringContainsString('Commenter: <i>Commenter</i>', $adminNotification->data['body']);
+            $this->assertStringContainsString('Post #'.$post->id.': Post being discussed', $adminNotification->data['body']);
+            $this->assertStringContainsString('Comment: '.$body, $adminNotification->data['body']);
+            $this->assertStringContainsString('Date: Oct 15, 2026 18:00', $adminNotification->data['body']);
+        }
     }
 
     public function test_post_owner_does_not_get_a_notification_for_their_own_comment(): void
     {
         $owner = User::factory()->create();
         $post = $this->publishedPost($owner);
+        $admin = Admin::factory()->create();
 
         $this->actingAs($owner)
             ->postJson(route('posts.comments.store', $post), ['body' => 'My own comment'])
             ->assertOk();
 
         $this->assertSame(0, $owner->fresh()->notifications()->count());
+        $this->assertSame(0, $admin->fresh()->notifications()->count());
     }
 
     public function test_json_comment_creation_returns_an_escaped_server_rendered_fragment_and_count(): void

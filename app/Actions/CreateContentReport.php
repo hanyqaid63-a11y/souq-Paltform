@@ -11,6 +11,7 @@ use App\Models\Post;
 use App\Models\User;
 use App\Notifications\ContentReportNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class CreateContentReport
 {
@@ -26,6 +27,7 @@ class CreateContentReport
                     ->with(['post', 'user'])
                     ->lockForUpdate()
                     ->findOrFail($reportable->getKey());
+                Gate::forUser($reporter)->authorize('report', $target);
                 abort_unless(
                     $target->status === CommentStatus::Visible
                         && $target->post?->status === PostStatus::Published

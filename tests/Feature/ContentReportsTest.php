@@ -86,6 +86,25 @@ class ContentReportsTest extends TestCase
             ->assertSee('formmethod="POST"', false);
     }
 
+    public function test_comment_owner_cannot_see_or_submit_a_report_for_their_own_comment(): void
+    {
+        $owner = User::factory()->create();
+        $comment = Comment::factory()
+            ->for($this->publishedPost())
+            ->for($owner)
+            ->create(['body' => 'My own comment']);
+
+        $this->actingAs($owner)
+            ->get(route('posts.show', $comment->post))
+            ->assertOk()
+            ->assertDontSee(route('comments.reports.store', $comment), false);
+
+        $this->post(route('comments.reports.store', $comment), ['reason' => 'Self-report'])
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('content_reports', 0);
+    }
+
     public function test_report_reason_is_required_and_invalid_submission_creates_no_report(): void
     {
         $post = $this->publishedPost();

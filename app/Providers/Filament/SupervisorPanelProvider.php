@@ -32,6 +32,7 @@ class SupervisorPanelProvider extends PanelProvider
             ->path('supervisor')
             ->authGuard('admin')
             ->login()
+            ->databaseNotifications()
             ->colors([
                 'primary' => Color::Amber,
             ])

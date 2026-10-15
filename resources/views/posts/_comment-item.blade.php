@@ -32,7 +32,7 @@
                     <button type="submit" class="min-h-9 rounded-lg border border-[var(--page-danger)]/40 px-3 py-1.5 text-xs font-semibold text-[var(--page-danger)] transition hover:bg-[var(--page-danger)]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-danger)]">{{ __('ui.delete_comment') }}</button>
                 </form>
             @endcan
-            @auth
+            @can('report', $comment)
                 <details class="w-full sm:w-auto">
                     <summary class="inline-flex min-h-9 w-fit cursor-pointer list-none items-center rounded-lg px-3 py-1.5 text-xs font-semibold text-[var(--page-danger)] transition hover:bg-[var(--page-danger)]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-danger)]">{{ __('ui.report_content') }}</summary>
                     <form method="POST" action="{{ route('comments.reports.store', $comment) }}" class="mt-3 space-y-2">
@@ -42,7 +42,7 @@
                         <button type="submit" formmethod="POST" class="min-h-9 rounded-lg border border-[var(--page-danger)]/50 px-3 py-2 text-xs font-semibold text-[var(--page-danger)] transition hover:bg-[var(--page-danger)]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-danger)]">{{ __('ui.submit_report') }}</button>
                     </form>
                 </details>
-            @endauth
+            @endcan
         </div>
     </div>
 </article>
