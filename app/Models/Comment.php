@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['post_id', 'user_id', 'body'])]
+#[Fillable(['post_id', 'parent_id', 'user_id', 'body'])]
 class Comment extends Model
 {
     /** @use HasFactory<CommentFactory> */
@@ -28,6 +28,16 @@ class Comment extends Model
     public function post(): BelongsTo
     {
         return $this->belongsTo(Post::class);
+    }
+
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    public function replies(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id');
     }
 
     public function user(): BelongsTo
@@ -54,5 +64,15 @@ class Comment extends Model
     public function scopeVisible(Builder $query): Builder
     {
         return $query->where('status', CommentStatus::Visible->value);
+    }
+
+    /** @param Builder<Comment> $query */
+    public function scopeVisibleInThread(Builder $query): Builder
+    {
+        return $query->where(function (Builder $query): void {
+            $query->whereNull('parent_id')
+                ->orWhereHas('parent', fn (Builder $parentQuery): Builder => $parentQuery
+                    ->where('status', CommentStatus::Visible->value));
+        });
     }
 }

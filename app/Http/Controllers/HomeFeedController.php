@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\CommentStatus;
 use App\Enums\PostStatus;
 use App\Models\HomeBanner;
 use App\Models\PlatformAdvertisement;
@@ -25,7 +24,8 @@ class HomeFeedController extends Controller
             ])
             ->withCount([
                 'comments as visible_comments_count' => fn ($query) => $query
-                    ->where('status', CommentStatus::Visible->value),
+                    ->visible()
+                    ->visibleInThread(),
             ])
             ->orderByDesc('published_at')
             ->orderByDesc('id')

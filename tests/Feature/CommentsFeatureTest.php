@@ -95,6 +95,102 @@ class CommentsFeatureTest extends TestCase
         }
     }
 
+    public function test_reply_is_added_under_comment_and_notifies_its_author(): void
+    {
+        $this->travelTo('2026-10-15 15:00:00');
+        $postOwner = User::factory()->create();
+        $commentAuthor = User::factory()->create(['name' => 'Original commenter']);
+        $replier = User::factory()->create(['name' => '<b>Replier</b>']);
+        $post = $this->publishedPost($postOwner);
+        $parent = Comment::factory()->for($post)->for($commentAuthor)->create([
+            'body' => 'Original comment',
+        ]);
+
+        $response = $this->actingAs($replier)
+            ->postJson(route('comments.replies.store', $parent), [
+                'body' => '<i>Reply body</i>',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('count', 2)
+            ->assertJsonPath('reply_count', 1);
+        $this->assertStringContainsString('data-comment-parent-id="'.$parent->id.'"', $response->json('html'));
+        $this->assertStringContainsString('&lt;i&gt;Reply body&lt;/i&gt;', $response->json('html'));
+        $this->assertDatabaseHas('comments', [
+            'parent_id' => $parent->id,
+            'post_id' => $post->id,
+            'user_id' => $replier->id,
+            'body' => '<i>Reply body</i>',
+            'status' => CommentStatus::Visible->value,
+        ]);
+
+        $notification = $commentAuthor->fresh()->notifications()->firstOrFail();
+        $this->assertSame('comment_reply', $notification->data['kind']);
+        $this->assertSame('<b>Replier</b>', $notification->data['commenter_name']);
+        $this->assertSame('<i>Reply body</i>', $notification->data['reply_body']);
+        $this->assertSame('Original comment', $notification->data['parent_comment_body']);
+        $this->assertSame($post->id, $notification->data['post_id']);
+        $this->assertSame('2026-10-15T15:00:00+00:00', $notification->data['reply_created_at']);
+        $this->assertSame(0, $postOwner->fresh()->notifications()->count());
+        $this->assertSame(0, $replier->fresh()->notifications()->count());
+
+        $this->actingAs($commentAuthor)
+            ->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('رد &lt;b&gt;Replier&lt;/b&gt; على تعليقك:', false)
+            ->assertSee(route('posts.show', $post).'#comments', false)
+            ->assertSee('Original comment')
+            ->assertSee('&lt;i&gt;Reply body&lt;/i&gt;', false)
+            ->assertSee('التاريخ والوقت: 2026-10-15 18:00');
+
+        $this->get(route('posts.comments.index', $post), ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('has_more', false)
+            ->assertJsonPath('html', fn (string $html): bool => str_contains($html, 'Original comment')
+                && str_contains($html, '&lt;i&gt;Reply body&lt;/i&gt;'));
+
+        $this->get(route('posts.show', $post))
+            ->assertOk()
+            ->assertSee('Original comment')
+            ->assertSee('&lt;i&gt;Reply body&lt;/i&gt;', false)
+            ->assertSee(route('comments.replies.store', $parent), false);
+    }
+
+    public function test_replies_require_a_visible_top_level_comment_and_authentication(): void
+    {
+        $post = $this->publishedPost();
+        $parent = Comment::factory()->for($post)->create();
+        $reply = Comment::factory()->for($post)->create(['parent_id' => $parent->id]);
+        $removedParent = Comment::factory()->for($post)->create([
+            'status' => CommentStatus::Removed,
+        ]);
+        $user = User::factory()->create();
+
+        $this->postJson(route('comments.replies.store', $parent), ['body' => 'Guest reply'])
+            ->assertUnauthorized();
+
+        $this->actingAs($user)
+            ->postJson(route('comments.replies.store', $reply), ['body' => 'Nested reply'])
+            ->assertNotFound();
+        $this->postJson(route('comments.replies.store', $removedParent), ['body' => 'Hidden reply'])
+            ->assertNotFound();
+
+        $this->assertDatabaseCount('comments', 3);
+    }
+
+    public function test_replying_to_own_comment_does_not_send_a_notification_to_the_author(): void
+    {
+        $author = User::factory()->create();
+        $post = $this->publishedPost();
+        $parent = Comment::factory()->for($post)->for($author)->create();
+
+        $this->actingAs($author)
+            ->postJson(route('comments.replies.store', $parent), ['body' => 'Self reply'])
+            ->assertOk();
+
+        $this->assertSame(0, $author->fresh()->notifications()->count());
+    }
+
     public function test_post_owner_does_not_get_a_notification_for_their_own_comment(): void
     {
         $owner = User::factory()->create();

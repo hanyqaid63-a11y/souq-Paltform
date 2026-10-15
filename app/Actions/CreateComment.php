@@ -2,10 +2,12 @@
 
 namespace App\Actions;
 
+use App\Enums\CommentStatus;
 use App\Models\Admin;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
+use App\Notifications\CommentReplyNotification;
 use App\Notifications\NewCommentNotification;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
@@ -16,14 +18,27 @@ use Illuminate\Validation\ValidationException;
 
 class CreateComment
 {
-    public function handle(User $user, Post $post, string $body): Comment
+    public function handle(User $user, Post $post, string $body, ?Comment $replyTo = null): Comment
     {
         Gate::forUser($user)->authorize('create', [Comment::class, $post]);
 
-        return DB::transaction(function () use ($user, $post, $body): Comment {
+        return DB::transaction(function () use ($user, $post, $body, $replyTo): Comment {
             $lockedUser = User::query()->lockForUpdate()->findOrFail($user->getKey());
             $lockedPost = Post::query()->lockForUpdate()->findOrFail($post->getKey());
             Gate::forUser($lockedUser)->authorize('create', [Comment::class, $lockedPost]);
+
+            $lockedParent = $replyTo === null
+                ? null
+                : Comment::query()->lockForUpdate()->findOrFail($replyTo->getKey());
+
+            if ($lockedParent !== null) {
+                abort_unless(
+                    $lockedParent->post_id === $lockedPost->getKey()
+                        && $lockedParent->parent_id === null
+                    && $lockedParent->status === CommentStatus::Visible,
+                    404,
+                );
+            }
 
             $dayStart = now('Africa/Cairo')
                 ->startOfDay()
@@ -56,11 +71,23 @@ class CreateComment
             }
 
             $comment = $lockedPost->comments()->create([
+                'parent_id' => $lockedParent?->getKey(),
                 'user_id' => $lockedUser->getKey(),
                 'body' => $body,
             ]);
 
-            if ($lockedPost->user_id !== $lockedUser->getKey()) {
+            if ($lockedParent !== null) {
+                if ($lockedParent->user_id !== $lockedUser->getKey()) {
+                    $lockedParent->user()->firstOrFail()->notify(new CommentReplyNotification(
+                        commenterName: $lockedUser->name,
+                        replyBody: $comment->body,
+                        parentCommentBody: $lockedParent->body,
+                        postId: (int) $lockedPost->getKey(),
+                        postCaption: $lockedPost->caption,
+                        replyCreatedAt: $comment->created_at->toIso8601String(),
+                    ));
+                }
+            } elseif ($lockedPost->user_id !== $lockedUser->getKey()) {
                 $owner = User::query()->findOrFail($lockedPost->user_id);
                 $commentCreatedAt = $comment->created_at->toIso8601String();
 

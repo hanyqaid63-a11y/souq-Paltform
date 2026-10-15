@@ -25,6 +25,7 @@ class CreateContentReport
             } else {
                 $target = Comment::query()
                     ->with(['post', 'user'])
+                    ->visibleInThread()
                     ->lockForUpdate()
                     ->findOrFail($reportable->getKey());
                 Gate::forUser($reporter)->authorize('report', $target);

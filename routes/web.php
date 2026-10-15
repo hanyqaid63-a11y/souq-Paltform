@@ -78,6 +78,9 @@ Route::get('/posts/{post}/comments', [CommentController::class, 'index'])->name(
 Route::post('/posts/{post}/comments', [CommentController::class, 'store'])
     ->middleware('throttle:comment-create')
     ->name('posts.comments.store');
+Route::post('/comments/{comment}/replies', [CommentController::class, 'storeReply'])
+    ->middleware('throttle:comment-create')
+    ->name('comments.replies.store');
 Route::put('/comments/{comment}', [CommentController::class, 'update'])
     ->middleware('auth')
     ->name('comments.update');

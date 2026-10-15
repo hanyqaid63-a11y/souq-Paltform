@@ -1,4 +1,9 @@
-<article class="flex items-start gap-3 rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface-soft)] p-3 sm:gap-4 sm:p-4" data-comment-id="{{ $comment->id }}" role="listitem">
+@php($isReply = $isReply ?? false)
+<article @class([
+    'flex items-start gap-3 p-3 sm:gap-4 sm:p-4',
+    'rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface-soft)]' => ! $isReply,
+    'rounded-xl border border-[var(--page-border)] bg-[var(--page-surface)]' => $isReply,
+]) data-comment-id="{{ $comment->id }}" data-comment-parent-id="{{ $comment->parent_id ?? '' }}" role="listitem">
     @if ($comment->user->avatar_url)
         <img src="{{ $comment->user->avatar_url }}" alt="" width="44" height="44" class="size-10 shrink-0 rounded-full border border-[var(--page-border)] object-cover sm:size-11">
     @else
@@ -32,6 +37,24 @@
                     <button type="submit" class="min-h-9 rounded-lg border border-[var(--page-danger)]/40 px-3 py-1.5 text-xs font-semibold text-[var(--page-danger)] transition hover:bg-[var(--page-danger)]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-danger)]">{{ __('ui.delete_comment') }}</button>
                 </form>
             @endcan
+            @if (! $isReply && auth()->check())
+                <details class="w-full sm:w-auto">
+                    <summary class="inline-flex min-h-9 w-fit cursor-pointer list-none items-center rounded-lg px-3 py-1.5 text-xs font-semibold text-[var(--page-accent)] transition hover:bg-[var(--page-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">
+                        {{ __('ui.reply_to_comment') }}
+                        <span data-reply-count>({{ $comment->replies->count() }})</span>
+                    </summary>
+                    <form method="POST" action="{{ route('comments.replies.store', $comment) }}" data-comment-reply-form class="mt-3 space-y-2">
+                        @csrf
+                        <label for="reply-comment-{{ $comment->id }}" class="sr-only">{{ __('ui.reply_to_comment') }}</label>
+                        <textarea id="reply-comment-{{ $comment->id }}" name="body" rows="2" maxlength="{{ (int) config('souq.comments.max_length') }}" required data-comment-input class="field-control w-full rounded-xl px-3 py-2 text-sm leading-7" aria-describedby="reply-error-{{ $comment->id }}" placeholder="{{ __('ui.comment_reply_placeholder') }}"></textarea>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span data-comment-counter class="text-xs text-[var(--page-text-muted)]">0 / {{ (int) config('souq.comments.max_length') }}</span>
+                            <button type="submit" class="min-h-9 rounded-lg bg-[var(--page-accent)] px-3 py-2 text-xs font-bold text-[var(--page-accent-contrast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">{{ __('ui.send_reply') }}</button>
+                        </div>
+                        <p id="reply-error-{{ $comment->id }}" data-comment-error class="text-sm text-[var(--page-danger)]" role="alert"></p>
+                    </form>
+                </details>
+            @endif
             @can('report', $comment)
                 <details class="w-full sm:w-auto">
                     <summary class="inline-flex min-h-9 w-fit cursor-pointer list-none items-center rounded-lg px-3 py-1.5 text-xs font-semibold text-[var(--page-danger)] transition hover:bg-[var(--page-danger)]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-danger)]">{{ __('ui.report_content') }}</summary>
@@ -44,5 +67,16 @@
                 </details>
             @endcan
         </div>
+
+        @if (! $isReply)
+            <section class="mt-3 space-y-2 border-s-2 border-[var(--page-border)] ps-3" data-replies-empty-text="{{ __('ui.no_comment_replies') }}" aria-label="{{ __('ui.comment_replies') }}">
+                <p data-replies-empty @class(['text-xs text-[var(--page-text-muted)]' => $comment->replies->isEmpty(), 'hidden' => $comment->replies->isNotEmpty()])>{{ __('ui.no_comment_replies') }}</p>
+                <div data-replies-list role="list" class="space-y-2">
+                    @foreach ($comment->replies as $reply)
+                        @include('posts._comment-item', ['comment' => $reply, 'isReply' => true])
+                    @endforeach
+                </div>
+            </section>
+        @endif
     </div>
 </article>

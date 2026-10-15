@@ -268,18 +268,24 @@ const fetchCommentPage = async (panel, page, replace = false) => {
     }
 };
 
-document.querySelectorAll('[data-comment-input]').forEach((input) => {
+const updateCommentInput = (input) => {
     const form = input.closest('[data-comment-form]');
-    const counter = form?.querySelector('[data-comment-counter]');
+    const replyForm = input.closest('[data-comment-reply-form]');
+    const counter = (form || replyForm)?.querySelector('[data-comment-counter]');
 
-    const resizeAndCount = () => {
-        input.style.height = 'auto';
-        input.style.height = `${Math.min(input.scrollHeight, 144)}px`;
-        if (counter) counter.textContent = `${Array.from(input.value).length} / ${input.maxLength}`;
-    };
+    input.style.height = 'auto';
+    input.style.height = `${Math.min(input.scrollHeight, 144)}px`;
+    if (counter) counter.textContent = `${Array.from(input.value).length} / ${input.maxLength}`;
+};
 
-    input.addEventListener('input', resizeAndCount);
-    resizeAndCount();
+document.querySelectorAll('[data-comment-input]').forEach((input) => {
+    if (input instanceof HTMLTextAreaElement) updateCommentInput(input);
+});
+
+document.addEventListener('input', (event) => {
+    if (event.target instanceof HTMLTextAreaElement && event.target.matches('[data-comment-input]')) {
+        updateCommentInput(event.target);
+    }
 });
 
 document.addEventListener('click', async (event) => {
@@ -313,6 +319,54 @@ document.addEventListener('click', async (event) => {
 
 document.addEventListener('submit', async (event) => {
     const form = event.target;
+
+    if (form instanceof HTMLFormElement && form.matches('[data-comment-reply-form]')) {
+        const parent = form.closest('[data-comment-id]');
+        const panel = form.closest('[data-inline-comments]');
+        const submitButton = form.querySelector('button[type="submit"]');
+        const formError = form.querySelector('[data-comment-error]');
+
+        if (!parent || !panel) return;
+
+        event.preventDefault();
+        if (submitButton) submitButton.disabled = true;
+        if (formError) formError.textContent = '';
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken || '',
+                },
+                credentials: 'same-origin',
+                body: new FormData(form),
+            });
+            const payload = await readJson(response);
+            const template = document.createElement('template');
+            template.innerHTML = payload.html;
+            const reply = template.content.querySelector('[data-comment-id]');
+            const repliesList = parent.querySelector('[data-replies-list]');
+            const replyCount = parent.querySelector('[data-reply-count]');
+            const card = panel.closest('[data-post-card]');
+
+            if (!reply || !repliesList || !replyCount) throw new Error('تعذر إضافة الرد.');
+
+            parent.querySelector('[data-replies-empty]')?.remove();
+            repliesList.append(reply);
+            reply.querySelector('[data-comment-input]')?.dispatchEvent(new Event('input', { bubbles: true }));
+            replyCount.textContent = `(${payload.reply_count})`;
+            if (card) updateCommentCount(card, payload.count);
+            form.reset();
+            form.querySelector('[data-comment-input]')?.dispatchEvent(new Event('input', { bubbles: true }));
+        } catch (error) {
+            if (formError) formError.textContent = error.message;
+        } finally {
+            if (submitButton) submitButton.disabled = false;
+        }
+
+        return;
+    }
 
     if (form instanceof HTMLFormElement && form.matches('[data-comment-form]')) {
         const panel = form.closest('[data-inline-comments]');
@@ -420,6 +474,24 @@ document.addEventListener('submit', async (event) => {
         const card = panel.closest('[data-post-card]');
         comment.remove();
         if (card) updateCommentCount(card, payload.count);
+        if (comment.dataset.commentParentId) {
+            const parent = panel.querySelector(`[data-comment-id="${comment.dataset.commentParentId}"]`);
+            const replyCount = parent?.querySelector('[data-reply-count]');
+            const repliesList = parent?.querySelector('[data-replies-list]');
+            if (replyCount && repliesList) {
+                const nextReplyCount = Math.max(0, Number(replyCount.textContent.replace(/\D/g, '')) - 1);
+                replyCount.textContent = `(${nextReplyCount})`;
+
+                if (nextReplyCount === 0) {
+                    const section = repliesList.parentElement;
+                    const emptyMessage = document.createElement('p');
+                    emptyMessage.className = 'text-xs text-[var(--page-text-muted)]';
+                    emptyMessage.dataset.repliesEmpty = '';
+                    emptyMessage.textContent = section.dataset.repliesEmptyText;
+                    section.prepend(emptyMessage);
+                }
+            }
+        }
     } catch (error) {
         setCommentError(panel, error.message);
     }
