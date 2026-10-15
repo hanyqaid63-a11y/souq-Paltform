@@ -17,6 +17,10 @@ class HomeBannerForm
                 FileUpload::make('image_path')
                     ->label('Banner image')
                     ->image()
+                    ->imageEditor()
+                    ->imageEditorAspectRatioOptions(['4:1'])
+                    ->imageAspectRatio('4:1')
+                    ->automaticallyOpenImageEditorForAspectRatio()
                     ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                     ->maxSize(5120)
                     ->disk('public')
@@ -24,7 +28,7 @@ class HomeBannerForm
                     ->visibility('public')
                     ->nullable()
                     ->required(fn (Get $get): bool => (bool) $get('is_active'))
-                    ->helperText('Accepted formats: JPEG, PNG, or WebP. Maximum size: 5 MB.'),
+                    ->helperText('Accepted formats: JPEG, PNG, or WebP. Maximum size: 5 MB. Crop to a 4:1 banner ratio.'),
                 TextInput::make('alt_text')
                     ->label('Alternative text')
                     ->maxLength(255)

@@ -143,6 +143,27 @@ class HomeBannerManagementTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles('home-banners'));
     }
 
+    public function test_supervisor_cannot_save_a_banner_with_an_uncropped_aspect_ratio(): void
+    {
+        Storage::fake('public');
+        $admin = Admin::factory()->create();
+
+        Livewire::actingAs($admin, 'admin')
+            ->test(EditHomeBanner::class, ['record' => 1])
+            ->fillForm([
+                'image_path' => UploadedFile::fake()->image('banner.png', 1200, 400),
+                'alt_text' => 'Market banner',
+                'is_active' => true,
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['image_path']);
+
+        $banner = HomeBanner::query()->findOrFail(1);
+        $this->assertNull($banner->image_path);
+        $this->assertFalse($banner->is_active);
+        $this->assertSame([], Storage::disk('public')->allFiles('home-banners'));
+    }
+
     public function test_only_supervisors_can_manage_the_home_banner(): void
     {
         $this->get('/supervisor/home-banners')
