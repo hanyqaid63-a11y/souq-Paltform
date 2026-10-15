@@ -3,11 +3,13 @@
 namespace App\Providers;
 
 use App\Models\Comment;
+use App\Models\LegalPage;
 use App\Models\Post;
 use App\Models\PostContactClick;
 use App\Models\SiteBranding;
 use App\Models\User;
 use App\Policies\CommentPolicy;
+use App\Policies\LegalPagePolicy;
 use App\Policies\PostContactClickPolicy;
 use App\Policies\PostPolicy;
 use App\Policies\UserPolicy;
@@ -48,6 +50,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Post::class, PostPolicy::class);
         Gate::policy(PostContactClick::class, PostContactClickPolicy::class);
         Gate::policy(Comment::class, CommentPolicy::class);
+        Gate::policy(LegalPage::class, LegalPagePolicy::class);
 
         View::composer(['layouts.app', 'auth.login', 'auth.register'], function (ViewContract $view): void {
             if (array_key_exists('siteLogoUrl', $view->getData())) {

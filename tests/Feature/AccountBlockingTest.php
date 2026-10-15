@@ -6,8 +6,10 @@ use App\Actions\BlockUser;
 use App\Actions\UnblockUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\Admin;
+use App\Models\LegalPage;
 use App\Models\User;
 use App\Models\UserModerationLog;
+use Database\Seeders\LegalPageSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -235,6 +237,9 @@ class AccountBlockingTest extends TestCase
 
     public function test_blocking_fields_cannot_be_mass_assigned_or_set_through_registration(): void
     {
+        $this->seed(LegalPageSeeder::class);
+        LegalPage::query()->update(['is_published' => true]);
+
         $user = User::factory()->create();
         $user->fill([
             'blocked_at' => now(),
@@ -253,6 +258,7 @@ class AccountBlockingTest extends TestCase
             'whatsapp_number' => '01012345678',
             'password' => 'CorrectHorse42!',
             'password_confirmation' => 'CorrectHorse42!',
+            'terms_consent' => '1',
             'blocked_at' => now()->toDateTimeString(),
             'blocked_reason' => 'Forged',
             'blocked_by' => $user->id,

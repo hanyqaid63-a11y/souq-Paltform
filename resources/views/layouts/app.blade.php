@@ -5,6 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="theme-color" content="#c28a2c">
+        <meta name="robots" content="@yield('robots', 'index, follow')">
         <link rel="manifest" href="{{ route('pwa.manifest') }}">
         <title>@yield('title', config('app.name', 'سوق'))</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -108,6 +109,15 @@
         <main class="@yield('main_class', 'mx-auto flex min-h-screen w-full max-w-6xl items-center justify-center px-4 py-10 sm:px-6')">
             @yield('content')
         </main>
+
+        @if (! request()->is('supervisor*'))
+            <footer class="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6">
+                <nav class="flex flex-wrap justify-center gap-x-6 gap-y-2 border-t border-[var(--page-border)] pt-5 text-sm text-[var(--page-text-muted)]" aria-label="معلومات قانونية">
+                    <a href="{{ route('legal.terms') }}" class="hover:text-[var(--page-accent)]">الشروط والأحكام</a>
+                    <a href="{{ route('legal.privacy') }}" class="hover:text-[var(--page-accent)]">سياسة الخصوصية</a>
+                </nav>
+            </footer>
+        @endif
 
         @if (auth()->check() && ! request()->routeIs('login', 'register') && ! request()->is('supervisor*'))
             <script>

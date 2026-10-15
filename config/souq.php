@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'legal' => [
+        'require_reacceptance' => false,
+    ],
     'access_log_retention_days' => 180,
     'stats' => [
         'new_accounts_7_days' => 7,

@@ -6,8 +6,10 @@ use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\Admin;
+use App\Models\LegalPage;
 use App\Models\User;
 use App\Models\UserAccessLog;
+use Database\Seeders\LegalPageSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -377,6 +379,9 @@ class SupervisorUserManagementTest extends TestCase
 
     public function test_public_registration_does_not_allow_admin_status_to_be_set(): void
     {
+        $this->seed(LegalPageSeeder::class);
+        LegalPage::query()->update(['is_published' => true]);
+
         $this->post('/register', [
             'name' => 'Public User',
             'email' => 'public@example.test',
@@ -385,6 +390,7 @@ class SupervisorUserManagementTest extends TestCase
             'address' => null,
             'password' => 'ValidPassword123!',
             'password_confirmation' => 'ValidPassword123!',
+            'terms_consent' => '1',
             'is_admin' => true,
         ])->assertRedirect(route('home'));
 

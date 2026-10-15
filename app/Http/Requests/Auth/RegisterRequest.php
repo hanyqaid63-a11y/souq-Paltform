@@ -74,7 +74,18 @@ class RegisterRequest extends FormRequest
             'whatsapp_same_as_phone' => ['sometimes', 'boolean'],
             'address' => ['nullable', 'string', 'max:500'],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
+            'terms_consent' => ['accepted'],
             ...AccessLogClientSignals::validationRules(),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'terms_consent.accepted' => 'يجب الموافقة على الشروط والأحكام وسياسة الخصوصية لإنشاء الحساب.',
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AddNosniffHeader;
 use App\Http\Middleware\EnforceUnblockedUser;
+use App\Http\Middleware\RequireCurrentLegalConsent;
 use App\Http\Middleware\SetSupervisorSessionCookie;
 use App\Http\Middleware\TrackLastSeen;
 use Illuminate\Foundation\Application;
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', [
             EnforceUnblockedUser::class,
             TrackLastSeen::class,
+            RequireCurrentLegalConsent::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

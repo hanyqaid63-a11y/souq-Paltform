@@ -5,6 +5,8 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\ContentReportController;
 use App\Http\Controllers\HomeFeedController;
+use App\Http\Controllers\LegalConsentController;
+use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PlatformAdvertisementContactController;
 use App\Http\Controllers\PostContactController;
@@ -16,6 +18,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeFeedController::class)->name('home');
 Route::get('/manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
+Route::get('/terms', [LegalPageController::class, 'show'])->defaults('slug', 'terms')->name('legal.terms');
+Route::get('/privacy', [LegalPageController::class, 'show'])->defaults('slug', 'privacy')->name('legal.privacy');
 
 Route::post('/platform-advertisements/{platformAdvertisement}/contact', [PlatformAdvertisementContactController::class, 'store'])
     ->middleware('throttle:post-contact')
@@ -48,6 +52,9 @@ Route::post('/presence/ping', fn () => response()->noContent())
     ->name('presence.ping');
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/legal/accept-updated', [LegalConsentController::class, 'show'])->name('legal.consent.show');
+    Route::post('/legal/accept-updated', [LegalConsentController::class, 'store'])->name('legal.consent.store');
+
     Route::get('/posts/create', [PostController::class, 'create'])->name('posts.create');
     Route::post('/posts', [PostController::class, 'store'])
         ->middleware('throttle:post-create')

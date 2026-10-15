@@ -2,14 +2,24 @@
 
 namespace Tests\Feature;
 
+use App\Models\LegalPage;
 use App\Models\User;
 use App\Models\UserAccessLog;
+use Database\Seeders\LegalPageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class AccessLoggingTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(LegalPageSeeder::class);
+        LegalPage::query()->update(['is_published' => true]);
+    }
 
     public function test_registration_records_server_ip_and_parsed_user_agent(): void
     {
@@ -177,6 +187,7 @@ class AccessLoggingTest extends TestCase
             'whatsapp_number' => '01012345678',
             'password' => 'CorrectHorse42!',
             'password_confirmation' => 'CorrectHorse42!',
+            'terms_consent' => '1',
         ], $overrides);
     }
 

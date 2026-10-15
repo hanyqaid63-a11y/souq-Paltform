@@ -16,7 +16,7 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'email', 'phone', 'whatsapp_number', 'address', 'bio', 'password'])]
+#[Fillable(['name', 'email', 'phone', 'whatsapp_number', 'address', 'bio', 'password', 'terms_accepted_at', 'terms_version', 'privacy_version'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -34,6 +34,9 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'last_seen_at' => 'datetime',
             'blocked_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
+            'terms_version' => 'integer',
+            'privacy_version' => 'integer',
             'password' => 'hashed',
         ];
     }

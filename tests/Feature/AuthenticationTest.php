@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\LegalPage;
 use App\Models\User;
+use Database\Seeders\LegalPageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -10,6 +12,14 @@ use Tests\TestCase;
 class AuthenticationTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(LegalPageSeeder::class);
+        LegalPage::query()->update(['is_published' => true]);
+    }
 
     public function test_registration_creates_and_authenticates_a_user(): void
     {
@@ -280,6 +290,7 @@ class AuthenticationTest extends TestCase
             'address' => 'القاهرة',
             'password' => 'CorrectHorse42!',
             'password_confirmation' => 'CorrectHorse42!',
+            'terms_consent' => '1',
         ], $overrides);
     }
 }

@@ -12,6 +12,7 @@
             <p class="mt-2 text-sm text-[var(--page-text-muted)]">{{ __('ui.register_description') }}</p>
         </header>
 
+        @if ($legalPagesAvailable)
         <form method="POST" action="{{ route('register') }}" class="space-y-5">
             @csrf
             <input type="hidden" name="client_screen" data-client-signal="screen">
@@ -148,10 +149,33 @@
                 @endforeach
             </div>
 
+            <div>
+                <label for="terms_consent" class="flex items-start gap-3 text-sm leading-6 text-[var(--page-text)]">
+                    <input id="terms_consent" name="terms_consent" type="checkbox" value="1" @checked(old('terms_consent'))
+                        class="mt-1 size-4 shrink-0 rounded border-[var(--page-border)] accent-[var(--page-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]"
+                        aria-invalid="{{ $errors->has('terms_consent') ? 'true' : 'false' }}"
+                        @if ($errors->has('terms_consent')) aria-describedby="terms-consent-error" @endif>
+                    <span>
+                        أوافق على
+                        <a href="{{ route('legal.terms') }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[var(--page-accent)] underline">الشروط والأحكام</a>
+                        و
+                        <a href="{{ route('legal.privacy') }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[var(--page-accent)] underline">سياسة الخصوصية</a>
+                    </span>
+                </label>
+                @error('terms_consent')
+                    <p id="terms-consent-error" class="mt-2 text-sm text-[var(--page-danger)]" role="alert">{{ $message }}</p>
+                @enderror
+            </div>
+
             <button type="submit" class="w-full rounded-xl bg-[var(--page-accent)] px-5 py-3.5 font-bold text-[var(--page-accent-contrast)] shadow-lg shadow-[var(--page-shadow)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">
                 {{ __('ui.create_account') }}
             </button>
         </form>
+        @else
+            <div class="rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface-soft)] p-5 text-center text-sm leading-7 text-[var(--page-text)]" role="status">
+                التسجيل متوقف مؤقتًا حتى يتم نشر الشروط والأحكام وسياسة الخصوصية ومراجعتهما.
+            </div>
+        @endif
 
         <p class="mt-4 text-center text-xs text-[var(--page-text-muted)]">{{ __('ui.access_log_privacy_notice') }}</p>
 
