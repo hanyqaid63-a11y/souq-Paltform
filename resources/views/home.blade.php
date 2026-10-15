@@ -5,6 +5,19 @@
 
 @section('content')
     <section class="w-full space-y-6">
+        @if ($homeBanner)
+            <div class="overflow-hidden rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] shadow-lg shadow-[var(--page-shadow)]">
+                <img
+                    src="{{ $homeBanner->image_url }}"
+                    alt="{{ $homeBanner->alt_text }}"
+                    width="1200"
+                    height="300"
+                    class="aspect-[4/1] w-full object-cover"
+                    fetchpriority="high"
+                >
+            </div>
+        @endif
+
         @if (session('status'))
             <p class="rounded-xl border border-[var(--page-success)]/40 bg-[var(--page-success)]/10 px-4 py-3 text-sm text-[var(--page-success)]" role="status">
                 {{ session('status') }}

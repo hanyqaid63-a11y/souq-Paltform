@@ -64,7 +64,7 @@ class PublicFeedAndContactTest extends TestCase
             ->assertDontSee('hidden-rejected')
             ->assertDontSee('hidden-removed')
             ->assertSee(route('posts.images.show', $firstImage));
-        $this->assertLessThanOrEqual(4, count($queries));
+        $this->assertLessThanOrEqual(5, count($queries));
 
         $content = (string) $response->getContent();
         $newestPosition = strpos($content, 'public-feed-marker-0');

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\CommentStatus;
 use App\Enums\PostStatus;
+use App\Models\HomeBanner;
 use App\Models\Post;
 use Illuminate\View\View;
 
@@ -27,6 +28,12 @@ class HomeFeedController extends Controller
             ->orderByDesc('id')
             ->paginate(10);
 
-        return view('home', compact('posts'));
+        $homeBanner = HomeBanner::query()
+            ->whereKey(1)
+            ->where('is_active', true)
+            ->whereNotNull('image_path')
+            ->first();
+
+        return view('home', compact('homeBanner', 'posts'));
     }
 }

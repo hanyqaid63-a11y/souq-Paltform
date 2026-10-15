@@ -589,7 +589,7 @@ class CommentsFeatureTest extends TestCase
             ->assertOk()
             ->assertSee(__('ui.post_comments', ['count' => 1]));
 
-        $this->assertLessThanOrEqual(4, count($queries));
+        $this->assertLessThanOrEqual(5, count($queries));
     }
 
     public function test_feed_query_count_stays_bounded_with_many_posts_and_comments(): void
@@ -606,7 +606,7 @@ class CommentsFeatureTest extends TestCase
 
         $this->get(route('home'))->assertOk();
 
-        $this->assertLessThanOrEqual(4, count($queries));
+        $this->assertLessThanOrEqual(5, count($queries));
     }
 
     public function test_post_deletion_cascades_comments(): void
