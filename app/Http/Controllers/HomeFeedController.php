@@ -7,6 +7,8 @@ use App\Enums\PostStatus;
 use App\Models\HomeBanner;
 use App\Models\PlatformAdvertisement;
 use App\Models\Post;
+use App\Models\SiteBranding;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class HomeFeedController extends Controller
@@ -30,10 +32,21 @@ class HomeFeedController extends Controller
             ->paginate(10);
 
         $homeBanner = HomeBanner::query()
+            ->select('home_banners.*')
+            ->selectSub(
+                SiteBranding::query()->select('logo_path')->whereKey(1),
+                'site_logo_path',
+            )
             ->whereKey(1)
-            ->where('is_active', true)
-            ->whereNotNull('image_path')
             ->first();
+        $siteLogoPath = $homeBanner?->site_logo_path;
+        $siteLogoUrl = filled($siteLogoPath)
+            ? Storage::disk('public')->url($siteLogoPath)
+            : null;
+
+        if (! $homeBanner?->is_active || blank($homeBanner->image_path)) {
+            $homeBanner = null;
+        }
 
         $platformAdvertisements = PlatformAdvertisement::query()
             ->where('is_active', true)
@@ -49,6 +62,6 @@ class HomeFeedController extends Controller
         $leftAdvertisements = $platformAdvertisements->where('side', 'left')->values();
         $rightAdvertisements = $platformAdvertisements->where('side', 'right')->values();
 
-        return view('home', compact('homeBanner', 'leftAdvertisements', 'platformAdvertisements', 'posts', 'rightAdvertisements'));
+        return view('home', compact('homeBanner', 'leftAdvertisements', 'platformAdvertisements', 'posts', 'rightAdvertisements', 'siteLogoUrl'));
     }
 }

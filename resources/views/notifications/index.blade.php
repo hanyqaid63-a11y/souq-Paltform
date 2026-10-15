@@ -5,14 +5,31 @@
 
 @section('content')
     <section class="w-full space-y-5">
-        <header class="flex items-center justify-between gap-4 rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] p-4 shadow-sm shadow-[var(--page-shadow)] sm:p-5">
+        @if (session('status'))
+            <p class="rounded-xl border border-[var(--page-success)]/40 bg-[var(--page-success)]/10 px-4 py-3 text-sm text-[var(--page-success)]" role="status">
+                {{ session('status') }}
+            </p>
+        @endif
+
+        <header class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] p-4 shadow-sm shadow-[var(--page-shadow)] sm:p-5">
             <div>
                 <a href="{{ route('home') }}" class="text-sm font-semibold text-[var(--page-accent)]">{{ __('ui.brand') }}</a>
                 <h1 class="mt-2 text-2xl font-bold text-[var(--page-text)]">{{ __('ui.notifications_title') }}</h1>
             </div>
-            <a href="{{ route('home') }}" class="rounded-lg border border-[var(--page-border)] px-4 py-2 text-sm font-semibold text-[var(--page-text)] transition hover:bg-[var(--page-surface-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">
-                {{ __('ui.back_to_feed') }}
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+                @if ($notifications->total() > 0)
+                    <form method="POST" action="{{ route('notifications.destroy') }}" onsubmit="return confirm(@json(__('ui.clear_notifications_confirmation')))">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="rounded-lg border border-[var(--page-danger)]/40 px-4 py-2 text-sm font-semibold text-[var(--page-danger)] transition hover:bg-[var(--page-danger)]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-danger)]">
+                            {{ __('ui.clear_notifications') }}
+                        </button>
+                    </form>
+                @endif
+                <a href="{{ route('home') }}" class="rounded-lg border border-[var(--page-border)] px-4 py-2 text-sm font-semibold text-[var(--page-text)] transition hover:bg-[var(--page-surface-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">
+                    {{ __('ui.back_to_feed') }}
+                </a>
+            </div>
         </header>
 
         <div class="divide-y divide-[var(--page-border)] overflow-hidden rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] shadow-xl shadow-[var(--page-shadow)]">

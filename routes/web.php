@@ -11,9 +11,11 @@ use App\Http\Controllers\PostContactController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostImageController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PwaController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeFeedController::class)->name('home');
+Route::get('/manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
 
 Route::post('/platform-advertisements/{platformAdvertisement}/contact', [PlatformAdvertisementContactController::class, 'store'])
     ->middleware('throttle:post-contact')
@@ -68,6 +70,7 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('/profile/cover', [ProfileController::class, 'removeCover'])->name('profile.cover.destroy');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::delete('/notifications', [NotificationController::class, 'destroy'])->name('notifications.destroy');
 });
 
 Route::get('/posts/{post}', [PostController::class, 'show'])->name('posts.show');

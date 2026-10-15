@@ -4,6 +4,8 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        <meta name="theme-color" content="#c28a2c">
+        <link rel="manifest" href="{{ route('pwa.manifest') }}">
         <title>@yield('title', config('app.name', 'سوق'))</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
@@ -32,6 +34,12 @@
                     @endif
 
                     <div class="ms-auto flex items-center gap-2">
+                        <button type="button" data-install-app hidden class="inline-flex items-center gap-1.5 rounded-full border border-[#b8862d]/35 bg-[#fffdf9] px-3 py-2 text-xs font-bold text-[#76520f] shadow-sm shadow-[#76520f]/10 transition hover:-translate-y-0.5 hover:border-[#b8862d]/60 hover:bg-[#f7efe0] hover:shadow-md dark:border-[var(--page-accent)]/40 dark:bg-[var(--page-accent)] dark:text-[var(--page-accent-contrast)] dark:shadow-md dark:shadow-[var(--page-shadow)] dark:hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)] sm:gap-2 sm:px-4 sm:text-sm" aria-label="{{ __('ui.install_app') }}">
+                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/>
+                            </svg>
+                            <span>{{ __('ui.install_app') }}</span>
+                        </button>
                         @auth
                             @php
                                 $navUnreadCount = auth()->user()->unreadNotifications()->count();
@@ -79,6 +87,23 @@
                 </div>
             </header>
         @endif
+
+        <dialog data-install-dialog class="m-auto max-w-md overflow-hidden rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] p-0 text-[var(--page-text)] shadow-2xl backdrop:bg-black/50">
+            <section class="space-y-4 p-6" aria-labelledby="install-dialog-title">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 id="install-dialog-title" class="text-xl font-bold">{{ __('ui.install_app') }}</h2>
+                        <p class="mt-2 text-sm leading-6 text-[var(--page-text-muted)]">{{ __('ui.install_app_instructions') }}</p>
+                    </div>
+                    <button type="button" data-install-dialog-close class="rounded-lg px-3 py-1 text-lg hover:bg-[var(--page-surface-soft)] focus-visible:outline-2 focus-visible:outline-[var(--page-accent)]" aria-label="{{ __('ui.close_gallery') }}">×</button>
+                </div>
+                <ul class="list-inside list-disc space-y-2 text-sm leading-6 text-[var(--page-text)]">
+                    <li>{{ __('ui.install_app_android') }}</li>
+                    <li>{{ __('ui.install_app_iphone') }}</li>
+                    <li>{{ __('ui.install_app_desktop') }}</li>
+                </ul>
+            </section>
+        </dialog>
 
         <main class="@yield('main_class', 'mx-auto flex min-h-screen w-full max-w-6xl items-center justify-center px-4 py-10 sm:px-6')">
             @yield('content')

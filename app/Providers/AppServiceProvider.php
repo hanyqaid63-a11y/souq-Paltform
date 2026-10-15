@@ -50,6 +50,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Comment::class, CommentPolicy::class);
 
         View::composer(['layouts.app', 'auth.login', 'auth.register'], function (ViewContract $view): void {
+            if (array_key_exists('siteLogoUrl', $view->getData())) {
+                return;
+            }
+
             $logoPath = SiteBranding::query()->whereKey(1)->value('logo_path');
 
             $view->with('siteLogoUrl', filled($logoPath)

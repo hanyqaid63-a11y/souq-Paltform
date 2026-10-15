@@ -4,6 +4,52 @@ import '@fontsource/cairo/500.css';
 import '@fontsource/cairo/600.css';
 import '@fontsource/cairo/700.css';
 
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/service-worker.js')
+            .catch((error) => console.error('تعذر تسجيل عامل خدمة سوق.', error));
+    });
+}
+
+const installButton = document.querySelector('[data-install-app]');
+const installDialog = document.querySelector('[data-install-dialog]');
+let installPromptEvent = null;
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+if (installButton instanceof HTMLButtonElement && !isStandalone) {
+    installButton.hidden = false;
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        installPromptEvent = event;
+    });
+
+    installButton.addEventListener('click', async () => {
+        if (!installPromptEvent) {
+            if (installDialog instanceof HTMLDialogElement) installDialog.showModal();
+            return;
+        }
+
+        installPromptEvent.prompt();
+        const result = await installPromptEvent.userChoice;
+        installPromptEvent = null;
+
+        if (result.outcome === 'accepted') installButton.hidden = true;
+    });
+
+    window.addEventListener('appinstalled', () => {
+        installButton.hidden = true;
+        installPromptEvent = null;
+    });
+}
+
+if (installDialog instanceof HTMLDialogElement) {
+    installDialog.querySelector('[data-install-dialog-close]')?.addEventListener('click', () => installDialog.close());
+    installDialog.addEventListener('click', (event) => {
+        if (event.target === installDialog) installDialog.close();
+    });
+}
+
 const prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
 const themeStorageKey = 'souq-theme';
 
