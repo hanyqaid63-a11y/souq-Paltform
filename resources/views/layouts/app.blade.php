@@ -11,8 +11,8 @@
         @if (! request()->is('supervisor*'))
             <header class="sticky top-4 z-40 mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
                 <div class="nav-pill flex items-center gap-3 rounded-full px-3 py-3 sm:px-4">
-                    <a href="{{ route('home') }}" class="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--page-accent)] text-lg font-black text-[var(--page-accent-contrast)] shadow-sm shadow-[var(--page-shadow)]" aria-label="{{ __('ui.brand') }}">
-                        {{ __('ui.brand') }}
+                    <a href="{{ route('home') }}" class="inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--page-accent)] text-lg font-black text-[var(--page-accent-contrast)] shadow-sm shadow-[var(--page-shadow)]" aria-label="{{ __('ui.brand') }}">
+                        <x-brand-mark :image-url="$siteLogoUrl" />
                     </a>
 
                     @if (! request()->routeIs('login', 'register'))

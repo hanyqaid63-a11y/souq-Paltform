@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\PostContactClick;
+use App\Models\SiteBranding;
 use App\Models\User;
 use App\Policies\CommentPolicy;
 use App\Policies\PostContactClickPolicy;
@@ -14,10 +15,13 @@ use App\Support\PublicUserProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Hashing\Hasher;
+use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 
@@ -44,6 +48,14 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Post::class, PostPolicy::class);
         Gate::policy(PostContactClick::class, PostContactClickPolicy::class);
         Gate::policy(Comment::class, CommentPolicy::class);
+
+        View::composer(['layouts.app', 'auth.login', 'auth.register'], function (ViewContract $view): void {
+            $logoPath = SiteBranding::query()->whereKey(1)->value('logo_path');
+
+            $view->with('siteLogoUrl', filled($logoPath)
+                ? Storage::disk('public')->url($logoPath)
+                : null);
+        });
 
         RateLimiter::for('login', function (Request $request): Limit {
             $email = $request->input('email');
