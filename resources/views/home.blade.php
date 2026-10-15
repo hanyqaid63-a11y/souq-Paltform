@@ -54,7 +54,7 @@
                     $imageCount = $images->count();
                     $visibleImages = $imageCount >= 4 ? $images->take(4) : $images;
                 @endphp
-                <article class="overflow-hidden rounded-3xl border border-[var(--page-border)] bg-[var(--page-surface)] shadow-xl shadow-[var(--page-shadow)]" data-post-card>
+                <article class="overflow-visible rounded-3xl border border-[var(--page-border)] bg-[var(--page-surface)] shadow-xl shadow-[var(--page-shadow)]" data-post-card>
                     <div class="flex items-center gap-3 p-5 sm:px-6 sm:py-5">
                         @if ($post->user->avatar_url)
                             <img src="{{ $post->user->avatar_url }}" alt="" width="48" height="48" class="size-12 rounded-full border border-[var(--page-border)] object-cover">

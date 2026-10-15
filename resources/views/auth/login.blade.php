@@ -5,7 +5,7 @@
 @section('content')
     <section class="w-full max-w-md rounded-3xl border border-[var(--page-border)] bg-[var(--page-surface)] p-6 shadow-2xl shadow-[var(--page-shadow)] sm:p-9" aria-labelledby="login-heading">
         <header class="mb-8 text-center">
-            <a class="mb-3 inline-flex size-12 items-center justify-center overflow-hidden rounded-2xl bg-[var(--page-accent)] text-xl font-bold text-[var(--page-accent-contrast)]" href="{{ route('home') }}" aria-label="{{ __('ui.brand') }}">
+            <a class="mb-3 inline-flex size-12 items-center justify-center overflow-hidden rounded-2xl bg-[var(--page-accent)] text-xl font-bold text-[var(--page-accent-contrast)]" href="https://qaideg.com" target="_blank" rel="noopener noreferrer" aria-label="{{ __('ui.brand') }}">
                 <x-brand-mark :image-url="$siteLogoUrl" />
             </a>
             <h1 id="login-heading" class="text-2xl font-bold text-[var(--page-text)]">{{ __('ui.login_title') }}</h1>

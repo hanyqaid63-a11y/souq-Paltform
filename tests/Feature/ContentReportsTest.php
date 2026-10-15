@@ -86,6 +86,19 @@ class ContentReportsTest extends TestCase
             ->assertSee('formmethod="POST"', false);
     }
 
+    public function test_post_report_form_is_available_when_feed_comments_are_collapsed(): void
+    {
+        $post = $this->publishedPost();
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('data-comments-toggle', false)
+            ->assertSee('data-inline-comments hidden', false)
+            ->assertSee('class="overflow-visible rounded-3xl border border-[var(--page-border)] bg-[var(--page-surface)] shadow-xl shadow-[var(--page-shadow)]" data-post-card', false)
+            ->assertSee('method="POST" action="'.route('posts.reports.store', $post).'"', false);
+    }
+
     public function test_comment_owner_cannot_see_or_submit_a_report_for_their_own_comment(): void
     {
         $owner = User::factory()->create();
