@@ -7,12 +7,26 @@ use Illuminate\Support\Facades\Cache;
 
 class LegalPages
 {
+    private const CACHE_KEY_PREFIX = 'legal-page:v2:';
+
     public function published(string $slug): ?LegalPage
     {
-        return Cache::rememberForever('legal-page:'.$slug, fn (): ?LegalPage => LegalPage::query()
-            ->where('slug', $slug)
-            ->where('is_published', true)
-            ->first());
+        $attributes = Cache::rememberForever(
+            self::CACHE_KEY_PREFIX.$slug,
+            fn (): ?array => LegalPage::query()
+                ->where('slug', $slug)
+                ->where('is_published', true)
+                ->first()
+                ?->getAttributes(),
+        );
+
+        return $attributes === null ? null : (new LegalPage)->newFromBuilder($attributes);
+    }
+
+    public function forget(string $slug): void
+    {
+        Cache::forget(self::CACHE_KEY_PREFIX.$slug);
+        Cache::forget('legal-page:'.$slug);
     }
 
     /**

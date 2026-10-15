@@ -4,13 +4,16 @@ namespace App\Actions;
 
 use App\Models\Admin;
 use App\Models\LegalPage;
+use App\Support\LegalPages;
 use App\Support\LegalPageSanitizer;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class UpdateLegalPage
 {
-    public function __construct(private readonly LegalPageSanitizer $sanitizer) {}
+    public function __construct(
+        private readonly LegalPageSanitizer $sanitizer,
+        private readonly LegalPages $legalPages,
+    ) {}
 
     /**
      * @param  array{title: string, slug: string, content: string, is_published: bool}  $data
@@ -48,7 +51,7 @@ class UpdateLegalPage
             return $page->refresh();
         });
 
-        Cache::forget('legal-page:'.$updatedPage->slug);
+        $this->legalPages->forget($updatedPage->slug);
 
         return $updatedPage;
     }

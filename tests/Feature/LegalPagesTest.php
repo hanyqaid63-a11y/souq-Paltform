@@ -29,7 +29,7 @@ class LegalPagesTest extends TestCase
             'is_published' => true,
             'published_at' => now(),
         ]);
-        Cache::forget('legal-page:terms');
+        app(LegalPages::class)->forget('terms');
 
         $this->get(route('legal.terms'))
             ->assertOk()
@@ -124,6 +124,23 @@ class LegalPagesTest extends TestCase
         $this->assertSame(1, $updated->revisions()->count());
     }
 
+    public function test_legacy_incompatible_cache_value_is_not_deserialized(): void
+    {
+        LegalPage::query()->create([
+            'slug' => 'terms',
+            'title' => 'الشروط',
+            'content' => '<p>محتوى قانوني.</p>',
+            'version' => 1,
+            'is_published' => true,
+            'published_at' => now(),
+        ]);
+
+        Cache::put('legal-page:terms', new \stdClass, now()->addHour());
+
+        $this->assertSame('الشروط', app(LegalPages::class)->published('terms')?->title);
+        $this->get(route('register'))->assertOk();
+    }
+
     public function test_registration_requires_consent_and_records_accepted_versions(): void
     {
         $this->seed(LegalPageSeeder::class);
@@ -188,8 +205,8 @@ class LegalPagesTest extends TestCase
         $this->seed(LegalPageSeeder::class);
         LegalPage::query()->where('slug', 'terms')->update(['is_published' => true, 'version' => 2]);
         LegalPage::query()->where('slug', 'privacy')->update(['is_published' => true, 'version' => 2]);
-        Cache::forget('legal-page:terms');
-        Cache::forget('legal-page:privacy');
+        app(LegalPages::class)->forget('terms');
+        app(LegalPages::class)->forget('privacy');
 
         $user = User::factory()->create([
             'terms_accepted_at' => now(),
