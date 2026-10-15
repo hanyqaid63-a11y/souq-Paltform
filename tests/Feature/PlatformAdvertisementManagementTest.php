@@ -265,19 +265,23 @@ class PlatformAdvertisementManagementTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Advertisement performance')
-            ->assertSee('This records advertisement clicks that open WhatsApp.')
+            ->assertSee('Counts track clicks that open WhatsApp; WhatsApp does not report whether a visitor sent the pre-filled message.')
             ->assertSee('01012345678')
-            ->assertSee('WhatsApp opens');
+            ->assertSee('WhatsApp opens')
+            ->assertSee('Search')
+            ->assertSee('Placement')
+            ->assertSee('Advertiser')
+            ->assertSee('Status');
 
         $response->assertSeeInOrder([
-            'Left placement',
+            'Left',
             'Slot 1',
-            '1',
             '01112345678',
-            'Right placement',
+            '1',
+            'Right',
             'Slot 1',
-            '2',
             '01012345678',
+            '2',
         ]);
     }
 
