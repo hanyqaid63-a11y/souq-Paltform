@@ -10,12 +10,15 @@
         <title>@yield('title', config('app.name', 'سوق'))</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="min-h-screen bg-[var(--page-bg)] font-sans text-[var(--page-text)] antialiased transition-colors">
+    <body class="min-h-screen bg-[var(--page-bg)] pb-24 font-sans text-[var(--page-text)] antialiased transition-colors md:pb-0">
         @if (! request()->is('supervisor*'))
             <header class="sticky top-4 z-40 mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
-                <div class="nav-pill flex items-center gap-3 rounded-full px-3 py-3 sm:px-4">
-                    <a href="https://qaideg.com" target="_blank" rel="noopener noreferrer" class="inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--page-accent)] text-lg font-black text-[var(--page-accent-contrast)] shadow-sm shadow-[var(--page-shadow)]" aria-label="{{ __('ui.brand') }}">
-                        <x-brand-mark :image-url="$siteLogoUrl" />
+                <div class="nav-pill flex items-center gap-1 rounded-full px-3 py-3 sm:gap-3 sm:px-4">
+                    <a href="https://qaideg.com" target="_blank" rel="noopener noreferrer" class="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--page-border)] bg-[var(--page-surface)] px-1.5 py-1.5 text-xs font-semibold text-[var(--page-text)] shadow-sm hover:bg-[var(--page-surface-soft)] sm:gap-2 sm:px-2 sm:text-sm" aria-label="Qaid Store">
+                        <span class="inline-flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--page-accent)] text-xs font-black text-[var(--page-accent-contrast)] sm:size-8">
+                            <x-brand-mark :image-url="$siteLogoUrl" />
+                        </span>
+                        <span>Qaid Store</span>
                     </a>
 
                     @if (! request()->routeIs('login', 'register'))
@@ -34,8 +37,8 @@
                         </nav>
                     @endif
 
-                    <div class="ms-auto flex items-center gap-2">
-                        <button type="button" data-install-app hidden class="inline-flex items-center gap-1.5 rounded-full border border-[#b8862d]/35 bg-[#fffdf9] px-3 py-2 text-xs font-bold text-[#76520f] shadow-sm shadow-[#76520f]/10 transition hover:-translate-y-0.5 hover:border-[#b8862d]/60 hover:bg-[#f7efe0] hover:shadow-md dark:border-[var(--page-accent)]/40 dark:bg-[var(--page-accent)] dark:text-[var(--page-accent-contrast)] dark:shadow-md dark:shadow-[var(--page-shadow)] dark:hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)] sm:gap-2 sm:px-4 sm:text-sm" aria-label="{{ __('ui.install_app') }}">
+                    <div class="ms-auto flex items-center gap-1 sm:gap-2">
+                        <button type="button" data-install-app hidden class="inline-flex items-center gap-1.5 rounded-full border border-[#b8862d]/35 bg-[#fffdf9] px-2 py-2 text-xs font-bold text-[#76520f] shadow-sm shadow-[#76520f]/10 transition hover:-translate-y-0.5 hover:border-[#b8862d]/60 hover:bg-[#f7efe0] hover:shadow-md dark:border-[var(--page-accent)]/40 dark:bg-[var(--page-accent)] dark:text-[var(--page-accent-contrast)] dark:shadow-md dark:shadow-[var(--page-shadow)] dark:hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)] sm:gap-2 sm:px-4 sm:text-sm" aria-label="{{ __('ui.install_app') }}">
                             <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/>
                             </svg>
@@ -46,15 +49,18 @@
                                 $navUnreadCount = auth()->user()->unreadNotifications()->count();
                                 $currentUser = auth()->user();
                             @endphp
-                            <a href="{{ route('notifications.index') }}" class="relative inline-flex items-center justify-center rounded-full border border-[var(--page-border)] bg-[var(--page-surface)] p-2.5 text-sm font-semibold text-[var(--page-accent)] shadow-sm hover:bg-[var(--page-surface-soft)]" aria-label="{{ __('ui.notifications_title') }}">
-                                <span aria-hidden="true">🔔</span>
+                            <a href="{{ route('notifications.index') }}" @if (request()->routeIs('notifications.index')) aria-current="page" @endif
+                                class="relative hidden size-10 shrink-0 items-center justify-center rounded-full border border-[var(--page-border)] bg-[var(--page-surface)] text-[var(--page-accent)] shadow-sm hover:bg-[var(--page-surface-soft)] md:inline-flex"
+                                aria-label="{{ __('ui.notifications_title') }}{{ $navUnreadCount > 0 ? ' ('.$navUnreadCount.')' : '' }}">
+                                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
+                                </svg>
                                 @if ($navUnreadCount > 0)
-                                    <span class="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[var(--page-accent)] px-1 text-[10px] font-black text-[var(--page-accent-contrast)]">
+                                    <span class="absolute -top-1 -end-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[var(--page-accent)] px-1 text-[10px] font-black text-[var(--page-accent-contrast)]" aria-hidden="true">
                                         {{ $navUnreadCount }}
                                     </span>
                                 @endif
                             </a>
-
                             <a href="{{ route('profile') }}" class="inline-flex items-center gap-2 rounded-full border border-[var(--page-border)] bg-[var(--page-surface)] px-2 py-1.5 text-sm font-semibold text-[var(--page-text)] shadow-sm hover:bg-[var(--page-surface-soft)]" aria-label="{{ __('ui.my_profile') }}">
                                 @if ($currentUser->avatar_url)
                                     <img src="{{ $currentUser->avatar_url }}" alt="{{ $currentUser->name }}" class="size-8 rounded-full object-cover">
@@ -73,15 +79,15 @@
                                 </button>
                             </form>
                         @else
-                            <a href="{{ route('login') }}" class="rounded-full border border-[var(--page-border)] bg-[var(--page-surface)] px-3 py-2 text-sm font-semibold text-[var(--page-text)] hover:bg-[var(--page-surface-soft)]">
+                            <a href="{{ route('login') }}" class="hidden md:inline-flex rounded-full border border-[var(--page-border)] bg-[var(--page-surface)] px-2 py-2 text-sm font-semibold text-[var(--page-text)] hover:bg-[var(--page-surface-soft)] sm:px-3">
                                 {{ __('ui.login') }}
                             </a>
-                            <a href="{{ route('register') }}" class="rounded-full bg-[var(--page-accent)] px-3 py-2 text-sm font-bold text-[var(--page-accent-contrast)] shadow-sm shadow-[var(--page-shadow)] hover:brightness-105">
+                            <a href="{{ route('register') }}" class="hidden md:inline-flex rounded-full bg-[var(--page-accent)] px-2 py-2 text-sm font-bold text-[var(--page-accent-contrast)] shadow-sm shadow-[var(--page-shadow)] hover:brightness-105 sm:px-3">
                                 {{ __('ui.create_account') }}
                             </a>
                         @endauth
 
-                        <button type="button" data-theme-toggle class="inline-flex size-10 items-center justify-center rounded-full border border-[var(--page-border)] bg-[var(--page-surface)] text-base shadow-sm hover:bg-[var(--page-surface-soft)]" aria-label="تبديل إلى الوضع الداكن">
+                        <button type="button" data-theme-toggle class="inline-flex size-8 items-center justify-center rounded-full border border-[var(--page-border)] bg-[var(--page-surface)] text-base shadow-sm hover:bg-[var(--page-surface-soft)] sm:size-10" aria-label="تبديل إلى الوضع الداكن">
                             <span data-theme-icon aria-hidden="true">☀️</span>
                         </button>
                     </div>
@@ -117,6 +123,64 @@
                     <a href="{{ route('legal.privacy') }}" class="hover:text-[var(--page-accent)]">سياسة الخصوصية</a>
                 </nav>
             </footer>
+
+            <nav class="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--page-border)] bg-[var(--page-surface)]/95 px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] shadow-[0_-8px_24px_var(--page-shadow)] backdrop-blur md:hidden" aria-label="التنقل الرئيسي">
+                <div class="mx-auto flex max-w-lg items-end justify-around gap-1">
+                    <a href="{{ route('home') }}" @if (request()->routeIs('home')) aria-current="page" @endif class="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold {{ request()->routeIs('home') ? 'text-[var(--page-accent)]' : 'text-[var(--page-text-muted)]' }}">
+                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V10Z"/>
+                        </svg>
+                        <span class="truncate">{{ __('ui.feed_title') }}</span>
+                    </a>
+                    @auth
+                        <a href="{{ route('my-posts') }}" @if (request()->routeIs('my-posts')) aria-current="page" @endif class="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold {{ request()->routeIs('my-posts') ? 'text-[var(--page-accent)]' : 'text-[var(--page-text-muted)]' }}">
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <rect x="4" y="4" width="16" height="16" rx="2"/>
+                                <path stroke-linecap="round" d="M8 9h8M8 13h8M8 17h5"/>
+                            </svg>
+                            <span class="truncate">{{ __('ui.my_posts') }}</span>
+                        </a>
+                        <a href="{{ route('posts.create') }}" @if (request()->routeIs('posts.create')) aria-current="page" @endif class="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold {{ request()->routeIs('posts.create') ? 'text-[var(--page-accent)]' : 'text-[var(--page-text-muted)]' }}">
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/>
+                            </svg>
+                            <span class="truncate">{{ __('ui.create_post') }}</span>
+                        </a>
+                        <a href="{{ route('notifications.index') }}" @if (request()->routeIs('notifications.index')) aria-current="page" @endif class="relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold {{ request()->routeIs('notifications.index') ? 'text-[var(--page-accent)]' : 'text-[var(--page-text-muted)]' }}">
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
+                            </svg>
+                            <span class="truncate">{{ __('ui.notifications_title') }}</span>
+                            @if (($navUnreadCount ?? 0) > 0)
+                                <span class="absolute top-0 right-1/2 translate-x-4 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-[var(--page-accent)] px-1 text-[9px] font-black text-[var(--page-accent-contrast)]">
+                                    {{ $navUnreadCount }}
+                                </span>
+                            @endif
+                        </a>
+                        <a href="{{ route('profile') }}" @if (request()->routeIs('profile')) aria-current="page" @endif class="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold {{ request()->routeIs('profile') ? 'text-[var(--page-accent)]' : 'text-[var(--page-text-muted)]' }}">
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <circle cx="12" cy="8" r="4"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 21a8 8 0 0 1 16 0"/>
+                            </svg>
+                            <span class="truncate">{{ __('ui.my_profile') }}</span>
+                        </a>
+                    @else
+                        <a href="{{ route('login') }}" @if (request()->routeIs('login')) aria-current="page" @endif class="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold {{ request()->routeIs('login') ? 'text-[var(--page-accent)]' : 'text-[var(--page-text-muted)]' }}">
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>
+                            </svg>
+                            <span class="truncate">{{ __('ui.login') }}</span>
+                        </a>
+                        <a href="{{ route('register') }}" @if (request()->routeIs('register')) aria-current="page" @endif class="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold {{ request()->routeIs('register') ? 'text-[var(--page-accent)]' : 'text-[var(--page-text-muted)]' }}">
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <circle cx="9" cy="8" r="4"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 21a6 6 0 0 1 12 0M19 8v6m-3-3h6"/>
+                            </svg>
+                            <span class="truncate">{{ __('ui.create_account') }}</span>
+                        </a>
+                    @endauth
+                </div>
+            </nav>
         @endif
 
         @if (auth()->check() && ! request()->routeIs('login', 'register') && ! request()->is('supervisor*'))
