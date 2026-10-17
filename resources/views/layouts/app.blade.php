@@ -6,6 +6,9 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="theme-color" content="#c28a2c">
         <meta name="robots" content="@yield('robots', 'index, follow')">
+        @hasSection('description')
+            <meta name="description" content="@yield('description')">
+        @endif
         <link rel="manifest" href="{{ route('pwa.manifest') }}">
         <title>@yield('title', config('app.name', 'سوق'))</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -61,7 +64,8 @@
                                     </span>
                                 @endif
                             </a>
-                            <a href="{{ route('profile') }}" class="inline-flex items-center gap-2 rounded-full border border-[var(--page-border)] bg-[var(--page-surface)] px-2 py-1.5 text-sm font-semibold text-[var(--page-text)] shadow-sm hover:bg-[var(--page-surface-soft)]" aria-label="{{ __('ui.my_profile') }}">
+                            <details data-account-menu="desktop" class="relative hidden sm:block">
+                                <summary class="inline-flex cursor-pointer list-none items-center gap-2 rounded-full border border-[var(--page-border)] bg-[var(--page-surface)] px-2 py-1.5 text-sm font-semibold text-[var(--page-text)] shadow-sm hover:bg-[var(--page-surface-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)] [&::-webkit-details-marker]:hidden" aria-label="{{ __('ui.my_profile') }}">
                                 @if ($currentUser->avatar_url)
                                     <img src="{{ $currentUser->avatar_url }}" alt="{{ $currentUser->name }}" class="size-8 rounded-full object-cover">
                                 @else
@@ -70,14 +74,19 @@
                                     </span>
                                 @endif
                                 <span class="hidden sm:inline">{{ $currentUser->name }}</span>
-                            </a>
-
-                            <form method="POST" action="{{ route('logout') }}" class="hidden sm:block">
-                                @csrf
-                                <button type="submit" class="rounded-full border border-[var(--page-border)] bg-[var(--page-surface)] px-3 py-2 text-sm font-semibold text-[var(--page-text)] hover:bg-[var(--page-surface-soft)]">
-                                    {{ __('ui.logout') }}
-                                </button>
-                            </form>
+                                </summary>
+                                <div class="absolute end-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] p-1.5 text-sm shadow-xl shadow-[var(--page-shadow)]">
+                                    <a href="{{ route('profile') }}" class="block rounded-xl px-4 py-3 font-semibold text-[var(--page-text)] hover:bg-[var(--page-surface-soft)] focus-visible:outline-2 focus-visible:outline-[var(--page-accent)]">
+                                        {{ __('ui.my_profile') }}
+                                    </a>
+                                    <form method="POST" action="{{ route('logout') }}">
+                                        @csrf
+                                        <button type="submit" class="w-full rounded-xl px-4 py-3 text-start font-semibold text-[var(--page-danger)] hover:bg-[var(--page-danger)]/10 focus-visible:outline-2 focus-visible:outline-[var(--page-danger)]">
+                                            {{ __('ui.logout') }}
+                                        </button>
+                                    </form>
+                                </div>
+                            </details>
                         @else
                             <a href="{{ route('login') }}" class="hidden md:inline-flex rounded-full border border-[var(--page-border)] bg-[var(--page-surface)] px-2 py-2 text-sm font-semibold text-[var(--page-text)] hover:bg-[var(--page-surface-soft)] sm:px-3">
                                 {{ __('ui.login') }}
@@ -157,13 +166,29 @@
                                 </span>
                             @endif
                         </a>
-                        <a href="{{ route('profile') }}" @if (request()->routeIs('profile')) aria-current="page" @endif class="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold {{ request()->routeIs('profile') ? 'text-[var(--page-accent)]' : 'text-[var(--page-text-muted)]' }}">
-                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                <circle cx="12" cy="8" r="4"/>
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 21a8 8 0 0 1 16 0"/>
-                            </svg>
-                            <span class="truncate">{{ __('ui.my_profile') }}</span>
-                        </a>
+                        <details data-account-menu="mobile" class="static min-w-0 flex-1">
+                            <summary @if (request()->routeIs('profile')) aria-current="page" @endif class="flex min-w-0 w-full cursor-pointer list-none flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold {{ request()->routeIs('profile') ? 'text-[var(--page-accent)]' : 'text-[var(--page-text-muted)]' }} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)] [&::-webkit-details-marker]:hidden">
+                                @if ($currentUser->avatar_url)
+                                    <img src="{{ $currentUser->avatar_url }}" alt="" class="size-6 rounded-full object-cover">
+                                @else
+                                    <span class="inline-flex size-6 items-center justify-center rounded-full bg-[var(--page-accent)] text-[10px] font-black text-[var(--page-accent-contrast)]">
+                                        {{ mb_substr($currentUser->name, 0, 1) }}
+                                    </span>
+                                @endif
+                                <span class="truncate">{{ __('ui.my_profile') }}</span>
+                            </summary>
+                            <div class="absolute bottom-full end-2 z-[60] mb-2 w-48 overflow-hidden rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] p-1.5 text-sm shadow-xl shadow-[var(--page-shadow)]">
+                                <a href="{{ route('profile') }}" class="block rounded-xl px-4 py-3 font-semibold text-[var(--page-text)] hover:bg-[var(--page-surface-soft)] focus-visible:outline-2 focus-visible:outline-[var(--page-accent)]">
+                                    {{ __('ui.my_profile') }}
+                                </a>
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit" class="w-full rounded-xl px-4 py-3 text-start font-semibold text-[var(--page-danger)] hover:bg-[var(--page-danger)]/10 focus-visible:outline-2 focus-visible:outline-[var(--page-danger)]">
+                                        {{ __('ui.logout') }}
+                                    </button>
+                                </form>
+                            </div>
+                        </details>
                     @else
                         <a href="{{ route('login') }}" @if (request()->routeIs('login')) aria-current="page" @endif class="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold {{ request()->routeIs('login') ? 'text-[var(--page-accent)]' : 'text-[var(--page-text-muted)]' }}">
                             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">

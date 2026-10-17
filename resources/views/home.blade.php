@@ -1,14 +1,14 @@
 @extends('layouts.app')
 
 @section('title', __('ui.feed_title'))
-@section('main_class', 'mx-auto w-full max-w-[92rem] px-4 py-6 sm:px-6 sm:py-8')
+@section('main_class', 'mx-auto w-full max-w-[100rem] px-4 py-6 sm:px-6 sm:py-8')
 
 @section('content')
     @php
         $mobileAdvertisementIndex = 0;
     @endphp
 
-    <div class="mx-auto grid w-full grid-cols-1 gap-6 xl:grid-cols-[11rem_minmax(0,56rem)_11rem] xl:justify-center xl:gap-4 2xl:grid-cols-[14rem_minmax(0,56rem)_14rem]">
+    <div class="mx-auto grid w-full grid-cols-1 gap-6 xl:grid-cols-[minmax(9rem,1fr)_minmax(0,56rem)_minmax(9rem,1fr)] xl:gap-4">
         <aside class="hidden pt-16 xl:block" aria-label="إعلانات ممولة على الجانب الأيمن" data-ad-location="right">
             <div class="sticky top-32 grid content-start gap-6">
                 @foreach ($rightAdvertisements as $advertisement)
@@ -17,7 +17,7 @@
             </div>
         </aside>
 
-        <section class="w-full space-y-6">
+        <section class="w-full min-w-0 max-w-[56rem] justify-self-center space-y-6">
             @if ($homeBanner)
                 <div class="overflow-hidden rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] shadow-lg shadow-[var(--page-shadow)]">
                     <img
@@ -54,7 +54,7 @@
                     $imageCount = $images->count();
                     $visibleImages = $imageCount >= 4 ? $images->take(4) : $images;
                 @endphp
-                <article class="overflow-visible rounded-3xl border border-[var(--page-border)] bg-[var(--page-surface)] shadow-xl shadow-[var(--page-shadow)]" data-post-card>
+                <article class="min-w-0 overflow-visible rounded-3xl border border-[var(--page-border)] bg-[var(--page-surface)] shadow-xl shadow-[var(--page-shadow)]" data-post-card>
                     <div class="flex items-center gap-3 p-5 sm:px-6 sm:py-5">
                         @if ($post->user->avatar_url)
                             <img src="{{ $post->user->avatar_url }}" alt="" width="48" height="48" class="size-12 rounded-full border border-[var(--page-border)] object-cover">

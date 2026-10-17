@@ -81,6 +81,11 @@ class ProfileTest extends TestCase
 
         $response->assertOk()
             ->assertSee('lang="ar" dir="rtl"', false)
+            ->assertSee('name="robots" content="noindex, nofollow, noarchive"', false)
+            ->assertSee('name="description" content="إدارة الملف الشخصي وبيانات الحساب وإعداداته على منصة سوق."', false)
+            ->assertSee('section class="rounded-[30px]', false)
+            ->assertSee('overflow-hidden rounded-t-[30px]', false)
+            ->assertSee('data-upload-actions', false)
             ->assertSee('id="cover-placeholder"', false)
             ->assertSee('absolute inset-x-0 top-0', false)
             ->assertSee('id="avatar-placeholder"', false)

@@ -34,6 +34,11 @@ class MobileNavigationTest extends TestCase
             ->assertSee('class="relative hidden size-10 shrink-0 items-center justify-center rounded-full border', false)
             ->assertSee('md:inline-flex', false)
             ->assertSee(route('profile'))
+            ->assertSee('data-account-menu="mobile"', false)
+            ->assertSee('class="absolute bottom-full end-2 z-[60] mb-2 w-48', false)
+            ->assertSee('data-account-menu="desktop"', false)
+            ->assertSee('action="'.route('logout').'"', false)
+            ->assertSee(__('ui.logout'))
             ->assertSee('aria-current="page"', false);
     }
 }

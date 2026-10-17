@@ -1,6 +1,8 @@
 @extends('layouts.app')
 
 @section('title', __('ui.profile_title').' | '.__('ui.brand'))
+@section('description', 'إدارة الملف الشخصي وبيانات الحساب وإعداداته على منصة سوق.')
+@section('robots', 'noindex, nofollow, noarchive')
 @section('main_class', 'min-h-screen w-full px-3 py-5 sm:px-6 sm:py-8')
 
 @section('content')
@@ -15,8 +17,8 @@
             </p>
         @endif
 
-        <section class="overflow-hidden rounded-[30px] border border-[var(--page-border)] bg-[var(--page-surface)] shadow-2xl shadow-[var(--page-shadow)]" aria-labelledby="profile-heading">
-            <div class="relative aspect-[2.3/1] min-h-36 overflow-hidden bg-gradient-to-l from-[#3c4652] via-[#263b48] to-[#78683d] sm:aspect-[3.2/1] sm:min-h-52">
+        <section class="rounded-[30px] border border-[var(--page-border)] bg-[var(--page-surface)] shadow-2xl shadow-[var(--page-shadow)]" aria-labelledby="profile-heading">
+            <div class="relative aspect-[2.3/1] min-h-36 overflow-hidden rounded-t-[30px] bg-gradient-to-l from-[#3c4652] via-[#263b48] to-[#78683d] sm:aspect-[3.2/1] sm:min-h-52">
                 <img id="cover-preview" src="{{ $user->cover_url ?? '' }}" data-original-src="{{ $user->cover_url ?? '' }}" alt="" class="{{ $user->cover_url ? 'block' : 'hidden' }} size-full object-cover" @if (! $user->cover_url) hidden @endif>
                 <div id="cover-placeholder" class="absolute inset-0 bg-gradient-to-br from-[#17283a] via-[#38505d] to-[#887544] {{ $user->cover_url ? 'hidden' : '' }}" @if ($user->cover_url) hidden @endif aria-hidden="true"></div>
                 <div class="absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 bg-gradient-to-b from-black/70 to-transparent p-3 sm:p-5">

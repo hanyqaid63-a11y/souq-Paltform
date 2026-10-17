@@ -266,6 +266,21 @@ class PostsFeatureTest extends TestCase
         Storage::disk('posts_private')->assertExists($otherImage->path);
     }
 
+    public function test_my_posts_shows_only_one_create_button_when_the_user_has_no_posts(): void
+    {
+        $response = $this->actingAs(User::factory()->create())
+            ->get(route('my-posts'));
+
+        $response->assertOk()
+            ->assertSee(__('ui.no_posts_yet'))
+            ->assertSee(route('posts.create'));
+
+        $this->assertSame(
+            1,
+            substr_count($response->getContent(), 'rounded-xl bg-[var(--page-accent)] px-5 py-3'),
+        );
+    }
+
     public function test_daily_limit_uses_cairo_midnight_counts_removed_posts_and_ignores_deleted_posts(): void
     {
         Storage::fake('posts_private');

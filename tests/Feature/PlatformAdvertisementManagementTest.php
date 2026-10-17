@@ -74,6 +74,7 @@ class PlatformAdvertisementManagementTest extends TestCase
             ->assertSee('ممول')
             ->assertSee('Discover our latest offer.')
             ->assertDontSee('إعلان ممول من سوق')
+            ->assertSee('class="w-full min-w-0 max-w-[56rem] justify-self-center space-y-6"', false)
             ->assertSee('class="hidden pt-16 xl:block"', false)
             ->assertSee('sticky top-32 grid content-start gap-6', false)
             ->assertDontSee('Hidden advertisement');

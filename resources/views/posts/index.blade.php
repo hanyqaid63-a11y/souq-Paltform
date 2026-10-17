@@ -10,11 +10,13 @@
                 <a href="{{ route('home') }}" class="text-sm font-semibold text-[var(--page-accent)] hover:text-[var(--page-text)]">{{ __('ui.brand') }}</a>
                 <h1 class="mt-2 text-2xl font-bold text-[var(--page-text)] sm:text-3xl">{{ __('ui.my_posts') }}</h1>
             </div>
-            <div class="flex justify-end">
-                <a href="{{ route('posts.create') }}" class="inline-flex rounded-xl bg-[var(--page-accent)] px-5 py-3 text-center font-bold text-[var(--page-accent-contrast)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">
-                    {{ __('ui.create_post') }}
-                </a>
-            </div>
+            @if ($posts->isNotEmpty())
+                <div class="flex justify-end">
+                    <a href="{{ route('posts.create') }}" class="inline-flex rounded-xl bg-[var(--page-accent)] px-5 py-3 text-center font-bold text-[var(--page-accent-contrast)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">
+                        {{ __('ui.create_post') }}
+                    </a>
+                </div>
+            @endif
         </header>
 
         @if (session('status'))
