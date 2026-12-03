@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\HomeBanners;
 
+use App\Filament\Resources\HomeBanners\Pages\CreateHomeBanner;
 use App\Filament\Resources\HomeBanners\Pages\EditHomeBanner;
 use App\Filament\Resources\HomeBanners\Pages\ListHomeBanners;
 use App\Filament\Resources\HomeBanners\Schemas\HomeBannerForm;
@@ -21,11 +22,11 @@ class HomeBannerResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;
 
-    protected static ?string $navigationLabel = 'Home banner';
+    protected static ?string $navigationLabel = 'Home banner slides';
 
-    protected static ?string $modelLabel = 'Home banner';
+    protected static ?string $modelLabel = 'Home banner slide';
 
-    protected static ?string $pluralModelLabel = 'Home banner';
+    protected static ?string $pluralModelLabel = 'Home banner slides';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Site content';
 
@@ -41,33 +42,36 @@ class HomeBannerResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->whereKey(1);
+        return parent::getEloquentQuery()
+            ->orderBy('sort_order')
+            ->orderBy('id');
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return HomeBanner::query()->count() < HomeBanner::MAX_SLIDES;
     }
 
     public static function canEdit(Model $record): bool
     {
-        return (int) $record->getKey() === 1;
+        return $record instanceof HomeBanner;
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return $record instanceof HomeBanner;
     }
 
     public static function canDeleteAny(): bool
     {
-        return false;
+        return true;
     }
 
     public static function getPages(): array
     {
         return [
             'index' => ListHomeBanners::route('/'),
+            'create' => CreateHomeBanner::route('/create'),
             'edit' => EditHomeBanner::route('/{record}/edit'),
         ];
     }

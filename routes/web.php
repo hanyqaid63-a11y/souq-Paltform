@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
-use App\Http\Controllers\CommentController;
 use App\Http\Controllers\ContentReportController;
 use App\Http\Controllers\HomeFeedController;
 use App\Http\Controllers\LegalConsentController;
@@ -59,6 +58,8 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/posts', [PostController::class, 'store'])
         ->middleware('throttle:post-create')
         ->name('posts.store');
+    Route::get('/posts/{post}/reports/create', [ContentReportController::class, 'createPost'])
+        ->name('posts.reports.create');
     Route::get('/my-posts', [PostController::class, 'index'])->name('my-posts');
     Route::delete('/my-posts/{post}', [PostController::class, 'destroy'])->name('my-posts.destroy');
 
@@ -81,24 +82,6 @@ Route::middleware('auth')->group(function (): void {
 });
 
 Route::get('/posts/{post}', [PostController::class, 'show'])->name('posts.show');
-Route::get('/posts/{post}/comments', [CommentController::class, 'index'])->name('posts.comments.index');
-Route::post('/posts/{post}/comments', [CommentController::class, 'store'])
-    ->middleware('throttle:comment-create')
-    ->name('posts.comments.store');
-Route::post('/comments/{comment}/replies', [CommentController::class, 'storeReply'])
-    ->middleware('throttle:comment-create')
-    ->name('comments.replies.store');
-Route::put('/comments/{comment}', [CommentController::class, 'update'])
-    ->middleware('auth')
-    ->name('comments.update');
-
-Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])
-    ->middleware('auth')
-    ->name('comments.destroy');
-
 Route::post('/posts/{post}/reports', [ContentReportController::class, 'storePost'])
     ->middleware(['auth', 'throttle:5,1'])
     ->name('posts.reports.store');
-Route::post('/comments/{comment}/reports', [ContentReportController::class, 'storeComment'])
-    ->middleware(['auth', 'throttle:5,1'])
-    ->name('comments.reports.store');

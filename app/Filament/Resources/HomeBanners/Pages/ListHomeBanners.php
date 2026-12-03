@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\HomeBanners\Pages;
 
 use App\Filament\Resources\HomeBanners\HomeBannerResource;
+use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
 class ListHomeBanners extends ListRecords
@@ -11,6 +12,8 @@ class ListHomeBanners extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [];
+        return [
+            CreateAction::make()->label('Add banner slide'),
+        ];
     }
 }

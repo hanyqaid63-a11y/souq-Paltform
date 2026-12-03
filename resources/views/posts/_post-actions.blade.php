@@ -1,7 +1,11 @@
 @php
-    $commentsPanelId = 'post-'.$post->id.'-comments';
+    $homeCard = $homeCard ?? false;
 @endphp
-<div class="grid grid-cols-3 items-center border-t border-[var(--page-border)] px-3 py-2" dir="ltr" role="group" aria-label="{{ __('ui.post_actions') }}">
+<div @class([
+    'border-t border-[var(--page-border)] px-3 py-2',
+    'flex justify-center' => $homeCard,
+    'grid grid-cols-2 items-center' => ! $homeCard,
+]) dir="ltr" role="group" aria-label="{{ __('ui.post_actions') }}">
     <div class="flex justify-center">
         @if (! auth()->check() || auth()->id() !== $post->user_id)
             <form method="POST" action="{{ route('posts.contact', $post) }}" target="_blank" rel="noopener noreferrer">
@@ -12,63 +16,18 @@
                     </svg>
                 </button>
             </form>
-        @else
+        @elseif (! $homeCard)
             <span class="size-11" aria-hidden="true"></span>
         @endif
     </div>
-    <div class="flex justify-center">
-        <a
-            href="{{ $inlineComments ? route('posts.show', $post).'#comments' : '#comments' }}"
-            aria-label="{{ __('ui.post_comments', ['count' => $post->visible_comments_count]) }}"
-            title="{{ __('ui.comments_heading') }}"
-            @if ($inlineComments)
-                data-comments-toggle
-                data-comments-url="{{ route('posts.comments.index', $post) }}"
-                aria-expanded="false"
-                aria-controls="{{ $commentsPanelId }}"
-            @else
-                aria-expanded="true"
-                aria-controls="comments"
-            @endif
-            class="inline-flex min-h-11 min-w-16 items-center justify-center gap-2 rounded-full px-3 text-[var(--page-text)] transition hover:bg-[var(--page-surface-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]"
-        >
-            <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 fill-none stroke-current" stroke-width="1.8">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M7 18.5 3.5 21v-5.2A8.5 8.5 0 1 1 7 18.5Z"/>
-                <path stroke-linecap="round" d="M8 10h8M8 13.5h5"/>
-            </svg>
-            <span data-comment-count>{{ $post->visible_comments_count }}</span>
-        </a>
-    </div>
-    <div class="flex justify-center">
-        @auth
-            <details class="relative">
-                <summary class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full px-3 text-sm font-semibold text-[var(--page-danger)] hover:bg-[var(--page-danger)]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-danger)]">{{ __('ui.report_content') }}</summary>
-                <form method="POST" action="{{ route('posts.reports.store', $post) }}" class="absolute end-0 top-full z-20 mt-2 w-72 space-y-2 rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] p-4 text-start shadow-xl shadow-[var(--page-shadow)]">
-                    @csrf
-                    <label for="post-report-{{ $post->id }}" class="block text-xs font-semibold text-[var(--page-text)]">{{ __('ui.report_reason') }}</label>
-                    <textarea id="post-report-{{ $post->id }}" name="reason" rows="3" maxlength="2000" required class="field-control w-full rounded-xl px-3 py-2 text-sm" placeholder="{{ __('ui.report_reason_placeholder') }}"></textarea>
-                    <button type="submit" class="rounded-lg border border-[var(--page-danger)]/50 px-3 py-2 text-xs font-semibold text-[var(--page-danger)] hover:bg-[var(--page-danger)]/10">{{ __('ui.submit_report') }}</button>
-                </form>
-            </details>
-        @else
-            <span class="size-11" aria-hidden="true"></span>
-        @endauth
-    </div>
-</div>
 
-@if ($inlineComments)
-    <section id="{{ $commentsPanelId }}" data-inline-comments hidden class="border-t border-[var(--page-border)]">
-        <div data-comment-list role="list" aria-live="polite" aria-busy="false" class="grid gap-3 px-4 py-3 sm:px-5"></div>
-        <p data-comments-load-error class="hidden px-4 py-3 text-sm text-red-300 sm:px-5" role="alert"></p>
-        <div class="px-4 py-3 text-center sm:px-5">
-            <button type="button" data-comments-more hidden class="min-h-11 rounded-lg px-4 text-sm font-semibold text-[var(--page-accent)] underline underline-offset-4 hover:text-[var(--page-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">{{ __('ui.show_more') }}</button>
+    @if (! $homeCard)
+        <div class="flex justify-center">
+            @auth
+                <a href="{{ route('posts.reports.create', $post) }}" class="inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-semibold text-[var(--page-danger)] hover:bg-[var(--page-danger)]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-danger)]">{{ __('ui.report_content') }}</a>
+            @else
+                <span class="size-11" aria-hidden="true"></span>
+            @endauth
         </div>
-        @auth
-            @include('posts._comment-form', ['post' => $post])
-        @else
-            <p class="border-t border-[var(--page-border)] px-4 py-4 text-sm text-[var(--page-text-muted)] sm:px-5">
-                <a href="{{ route('login', ['comment_post' => $post->id]) }}" class="font-semibold text-[var(--page-accent)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">{{ __('ui.login_to_comment') }}</a>
-            </p>
-        @endauth
-    </section>
-@endif
+    @endif
+</div>

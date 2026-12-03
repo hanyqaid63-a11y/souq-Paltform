@@ -178,7 +178,7 @@ class HomeBannerManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Home banner');
 
-        $this->get('/supervisor/home-banners/create')->assertNotFound();
+        $this->get('/supervisor/home-banners/create')->assertOk();
     }
 
     private function webpBytes(): string

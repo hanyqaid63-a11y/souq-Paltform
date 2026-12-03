@@ -14,6 +14,12 @@ class NotificationController extends Controller
 
         $notifications = $user
             ->notifications()
+            ->whereNotIn('data->kind', [
+                'comment_added',
+                'comment_reply',
+                'comment_removed_with_strike',
+                'comment_removed_without_strike',
+            ])
             ->latest('created_at')
             ->latest('id')
             ->paginate(20);

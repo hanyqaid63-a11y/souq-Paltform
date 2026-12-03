@@ -3,15 +3,29 @@
 namespace App\Http\Controllers;
 
 use App\Actions\CreateContentReport;
+use App\Enums\PostStatus;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\View\View;
 
 class ContentReportController extends Controller
 {
+    public function createPost(Post $post): View
+    {
+        abort_unless($post->status === PostStatus::Published && $post->published_at !== null, 404);
+
+        $post->loadMissing([
+            'user:id,name,avatar_path',
+            'images:id,post_id,path,width,height,size_bytes,sort_order',
+        ]);
+
+        return view('posts.reports.create', compact('post'));
+    }
+
     public function storePost(Request $request, Post $post, CreateContentReport $createContentReport): RedirectResponse
     {
         return $this->store($request, $post, $createContentReport);

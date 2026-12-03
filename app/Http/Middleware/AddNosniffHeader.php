@@ -16,7 +16,21 @@ class AddNosniffHeader
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
-        $response->headers->set('X-Content-Type-Options', 'nosniff');
+
+        $response->headers->add([
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Frame-Options' => 'DENY',
+            'Referrer-Policy' => 'strict-origin-when-cross-origin',
+            'Permissions-Policy' => 'camera=(), geolocation=(), microphone=(), payment=(), usb=()',
+            'X-XSS-Protection' => '0',
+        ]);
+
+        if ($request->isSecure()) {
+            $response->headers->set(
+                'Strict-Transport-Security',
+                'max-age=31536000',
+            );
+        }
 
         return $response;
     }

@@ -13,15 +13,15 @@
         <title>@yield('title', config('app.name', 'سوق'))</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="min-h-screen bg-[var(--page-bg)] pb-24 font-sans text-[var(--page-text)] antialiased transition-colors md:pb-0">
+    <body class="min-h-screen overflow-x-hidden bg-[var(--page-bg)] pb-24 font-sans text-[var(--page-text)] antialiased transition-colors md:pb-0">
         @if (! request()->is('supervisor*'))
-            <header class="sticky top-4 z-40 mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
-                <div class="nav-pill flex items-center gap-1 rounded-full px-3 py-3 sm:gap-3 sm:px-4">
+            <header class="@yield('header_class', 'sticky top-4 z-40 mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6')">
+                <div class="nav-pill flex min-w-0 items-center gap-1 rounded-full px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5">
                     <a href="https://qaideg.com" target="_blank" rel="noopener noreferrer" class="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--page-border)] bg-[var(--page-surface)] px-1.5 py-1.5 text-xs font-semibold text-[var(--page-text)] shadow-sm hover:bg-[var(--page-surface-soft)] sm:gap-2 sm:px-2 sm:text-sm" aria-label="Qaid Store">
                         <span class="inline-flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--page-accent)] text-xs font-black text-[var(--page-accent-contrast)] sm:size-8">
                             <x-brand-mark :image-url="$siteLogoUrl" />
                         </span>
-                        <span>Qaid Store</span>
+                        <span class="hidden sm:inline">Qaid Store</span>
                     </a>
 
                     @if (! request()->routeIs('login', 'register'))
@@ -32,9 +32,6 @@
                             @auth
                                 <a href="{{ route('my-posts') }}" class="rounded-full px-4 py-2 text-sm font-semibold text-[var(--page-text)]/80 hover:bg-[var(--page-surface-soft)] hover:text-[var(--page-text)]">
                                     {{ __('ui.my_posts') }}
-                                </a>
-                                <a href="{{ route('posts.create') }}" class="rounded-full px-4 py-2 text-sm font-semibold text-[var(--page-text)]/80 hover:bg-[var(--page-surface-soft)] hover:text-[var(--page-text)]">
-                                    {{ __('ui.create_post') }}
                                 </a>
                             @endauth
                         </nav>
@@ -148,12 +145,6 @@
                                 <path stroke-linecap="round" d="M8 9h8M8 13h8M8 17h5"/>
                             </svg>
                             <span class="truncate">{{ __('ui.my_posts') }}</span>
-                        </a>
-                        <a href="{{ route('posts.create') }}" @if (request()->routeIs('posts.create')) aria-current="page" @endif class="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold {{ request()->routeIs('posts.create') ? 'text-[var(--page-accent)]' : 'text-[var(--page-text-muted)]' }}">
-                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/>
-                            </svg>
-                            <span class="truncate">{{ __('ui.create_post') }}</span>
                         </a>
                         <a href="{{ route('notifications.index') }}" @if (request()->routeIs('notifications.index')) aria-current="page" @endif class="relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold {{ request()->routeIs('notifications.index') ? 'text-[var(--page-accent)]' : 'text-[var(--page-text-muted)]' }}">
                             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">

@@ -9,6 +9,7 @@ use App\Http\Requests\StorePostRequest;
 use App\Models\Post;
 use App\Models\PostContactClick;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -24,27 +25,8 @@ class PostController extends Controller
         }
 
         $post->load(['user:id,name,avatar_path', 'images:id,post_id,path,width,height,size_bytes,sort_order']);
-        $post->loadCount([
-            'comments as visible_comments_count' => fn ($query) => $query
-                ->visible()
-                ->visibleInThread(),
-        ]);
-        $comments = $post->comments()
-            ->visible()
-            ->visibleInThread()
-            ->whereNull('parent_id')
-            ->with([
-                'user:id,name,avatar_path',
-                'replies' => fn ($query) => $query->visible()
-                    ->with('user:id,name,avatar_path')
-                    ->oldest('created_at')
-                    ->oldest('id'),
-            ])
-            ->latest('created_at')
-            ->latest('id')
-            ->paginate(20);
 
-        return view('posts.show', compact('post', 'comments'));
+        return view('posts.show', compact('post'));
     }
 
     public function create(): View
@@ -52,12 +34,22 @@ class PostController extends Controller
         return view('posts.create');
     }
 
-    public function store(StorePostRequest $request, CreatePost $createPost): RedirectResponse
+    public function store(StorePostRequest $request, CreatePost $createPost): JsonResponse|RedirectResponse
     {
         $user = $request->user();
         abort_unless($user instanceof User, 403);
 
         $post = $createPost->handle($user, $request->validated());
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => __('ui.post_submitted'),
+                'post' => [
+                    'id' => $post->getKey(),
+                    'status' => __('ui.post_status_pending'),
+                ],
+            ], 201);
+        }
 
         return redirect()
             ->route('my-posts')

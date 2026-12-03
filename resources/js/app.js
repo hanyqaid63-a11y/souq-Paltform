@@ -132,6 +132,47 @@ document.querySelectorAll('[data-password-toggle]').forEach((button) => {
     });
 });
 
+document.querySelectorAll('[data-home-banner-slider]').forEach((slider) => {
+    const slides = Array.from(slider.querySelectorAll('[data-home-banner-slide]'));
+
+    if (slides.length < 2) return;
+
+    const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const autoplayIntervalMs = 20_000;
+    let currentIndex = 0;
+    let isPaused = reduceMotionQuery.matches;
+    let autoplayTimer = null;
+
+    const showSlide = (index) => {
+        currentIndex = (index + slides.length) % slides.length;
+
+        slides.forEach((slide, slideIndex) => {
+            slide.hidden = slideIndex !== currentIndex;
+        });
+
+        const nextImage = slides[(currentIndex + 1) % slides.length].querySelector('img');
+
+        if (nextImage instanceof HTMLImageElement) nextImage.loading = 'eager';
+    };
+
+    const syncAutoplay = () => {
+        window.clearInterval(autoplayTimer);
+
+        if (isPaused || document.visibilityState !== 'visible') return;
+
+        autoplayTimer = window.setInterval(() => showSlide(currentIndex + 1), autoplayIntervalMs);
+    };
+
+    reduceMotionQuery.addEventListener('change', (event) => {
+        isPaused = event.matches;
+        syncAutoplay();
+    });
+
+    document.addEventListener('visibilitychange', syncAutoplay);
+    showSlide(currentIndex);
+    syncAutoplay();
+});
+
 const galleryDialog = document.querySelector('#feed-lightbox');
 
 if (galleryDialog instanceof HTMLDialogElement) {
@@ -202,6 +243,133 @@ if (galleryDialog instanceof HTMLDialogElement) {
 }
 
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+
+const homePostComposer = document.querySelector('[data-home-post-composer]');
+
+if (homePostComposer instanceof HTMLFormElement) {
+    const caption = homePostComposer.querySelector('[data-home-composer-caption]');
+    const captionError = homePostComposer.querySelector('[data-home-composer-caption-error]');
+    const imagePicker = homePostComposer.querySelector('[data-home-composer-images]');
+    const imageCount = homePostComposer.querySelector('[data-home-composer-image-count]');
+    const imagePreview = homePostComposer.querySelector('[data-home-composer-preview]');
+    const imageError = homePostComposer.querySelector('[data-home-composer-images-error]');
+    const clearImagesButton = homePostComposer.querySelector('[data-home-composer-clear-images]');
+    const feedback = homePostComposer.querySelector('[data-home-composer-feedback]');
+    const submitButton = homePostComposer.querySelector('[data-home-composer-submit]');
+    const objectUrls = [];
+
+    const clearImagePreview = () => {
+        objectUrls.forEach((url) => URL.revokeObjectURL(url));
+        objectUrls.length = 0;
+        imagePreview?.replaceChildren();
+    };
+
+    const renderSelectedImages = () => {
+        if (!(imagePicker instanceof HTMLInputElement) || !(imagePreview instanceof HTMLElement)) return;
+
+        clearImagePreview();
+        const files = Array.from(imagePicker.files || []);
+        const maximumImages = Number(homePostComposer.dataset.maxImages);
+        const maximumSize = Number(homePostComposer.dataset.maxSize);
+
+        if (imageCount) imageCount.textContent = files.length ? `${files.length} / ${maximumImages}` : '';
+        if (clearImagesButton instanceof HTMLButtonElement) clearImagesButton.hidden = files.length === 0;
+        if (imageError) {
+            imageError.textContent = files.length === 0
+                ? homePostComposer.dataset.noImagesMessage || ''
+                : files.length > maximumImages
+                    ? homePostComposer.dataset.tooManyImagesMessage || ''
+                    : files.some((file) => file.size > maximumSize)
+                        ? homePostComposer.dataset.imageTooLargeMessage || ''
+                        : '';
+        }
+
+        files.slice(0, maximumImages).forEach((file) => {
+            const imageUrl = URL.createObjectURL(file);
+            objectUrls.push(imageUrl);
+
+            const image = document.createElement('img');
+            image.src = imageUrl;
+            image.alt = file.name;
+            image.className = 'aspect-square w-full rounded-xl border border-[var(--page-border)] object-cover';
+            imagePreview.append(image);
+        });
+    };
+
+    imagePicker?.addEventListener('change', renderSelectedImages);
+    clearImagesButton?.addEventListener('click', () => {
+        if (imagePicker instanceof HTMLInputElement) imagePicker.value = '';
+        renderSelectedImages();
+    });
+
+    homePostComposer.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!(caption instanceof HTMLTextAreaElement) || !(imagePicker instanceof HTMLInputElement) || !(submitButton instanceof HTMLButtonElement)) return;
+
+        if (captionError) captionError.textContent = '';
+        if (imageError) imageError.textContent = '';
+        if (feedback) {
+            feedback.textContent = '';
+            feedback.classList.remove('text-emerald-700', 'text-[var(--page-danger)]');
+        }
+
+        const files = Array.from(imagePicker.files || []);
+        const maximumImages = Number(homePostComposer.dataset.maxImages);
+        const maximumSize = Number(homePostComposer.dataset.maxSize);
+
+        if (files.length === 0 || files.length > maximumImages || files.some((file) => file.size > maximumSize)) {
+            renderSelectedImages();
+            return;
+        }
+
+        submitButton.disabled = true;
+        homePostComposer.setAttribute('aria-busy', 'true');
+        if (feedback) feedback.textContent = homePostComposer.dataset.sendingMessage || '';
+
+        try {
+            const response = await fetch(homePostComposer.action, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken || '',
+                },
+                credentials: 'same-origin',
+                body: new FormData(homePostComposer),
+            });
+            const payload = await response.json();
+
+            if (!response.ok) {
+                const captionMessage = payload.errors?.caption?.[0] || '';
+                const imageMessages = Object.entries(payload.errors || {})
+                    .filter(([field]) => field === 'images' || field.startsWith('images.'))
+                    .flatMap(([, messages]) => messages);
+
+                if (captionError) captionError.textContent = captionMessage;
+                if (imageError) imageError.textContent = imageMessages[0] || '';
+                throw new Error(captionMessage || imageMessages[0] || payload.message || 'تعذر إرسال المنشور.');
+            }
+
+            homePostComposer.reset();
+            clearImagePreview();
+            renderSelectedImages();
+            if (imageError) imageError.textContent = '';
+            caption.style.height = '';
+            if (feedback) {
+                feedback.textContent = payload.message || homePostComposer.dataset.successMessage || '';
+                feedback.classList.add('text-emerald-700');
+            }
+        } catch (error) {
+            if (feedback) {
+                feedback.textContent = error instanceof Error ? error.message : 'تعذر إرسال المنشور.';
+                feedback.classList.remove('text-emerald-700');
+                feedback.classList.add('text-[var(--page-danger)]');
+            }
+        } finally {
+            submitButton.disabled = false;
+            homePostComposer.removeAttribute('aria-busy');
+        }
+    });
+}
 
 const updateCommentCount = (card, count) => {
     const counter = card.querySelector('[data-comment-count]');

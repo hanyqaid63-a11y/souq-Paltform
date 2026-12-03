@@ -7,13 +7,16 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['image_path', 'alt_text', 'is_active'])]
+#[Fillable(['image_path', 'alt_text', 'is_active', 'sort_order'])]
 class HomeBanner extends Model
 {
+    public const MAX_SLIDES = 10;
+
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'sort_order' => 'integer',
         ];
     }
 

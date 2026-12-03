@@ -63,35 +63,8 @@
                 </div>
             @endif
 
-            @include('posts._post-actions', ['post' => $post, 'inlineComments' => false])
+            @include('posts._post-actions', ['post' => $post])
         </article>
-
-        <section id="comments" data-inline-comments data-comments-loaded="true" class="scroll-mt-6 space-y-5 rounded-3xl border border-[var(--page-border)] bg-[var(--page-surface)] p-5 shadow-xl shadow-[var(--page-shadow)] sm:p-7" aria-labelledby="comments-heading">
-            <div class="flex items-center justify-between gap-3">
-                <h1 id="comments-heading" class="text-xl font-bold text-[var(--page-text)]">{{ __('ui.comments_heading') }}</h1>
-                <span class="text-sm text-[var(--page-text-muted)]">{{ $post->visible_comments_count }}</span>
-            </div>
-
-            @if (session('status'))
-                <p class="rounded-xl border border-[var(--page-success)]/40 bg-[var(--page-success)]/10 px-4 py-3 text-sm text-[var(--page-success)]" role="status">{{ session('status') }}</p>
-            @endif
-
-            @auth
-                @include('posts._comment-form', ['post' => $post])
-            @else
-                <p class="border-b border-[var(--page-border)] pb-5 text-sm text-[var(--page-text-muted)]"><a href="{{ route('login', ['comment_post' => $post->id]) }}" class="font-semibold text-[var(--page-accent-strong)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">{{ __('ui.login_to_comment') }}</a></p>
-            @endauth
-
-            <div data-comment-list role="list" aria-live="polite" aria-busy="false" class="grid gap-3">
-                @forelse ($comments as $comment)
-                    @include('posts._comment-item', ['comment' => $comment])
-                @empty
-                    <p class="py-3 text-sm text-[var(--page-text-muted)]">{{ __('ui.no_comments') }}</p>
-                @endforelse
-            </div>
-
-            {{ $comments->fragment('comments')->links() }}
-        </section>
     </section>
 
     <dialog id="feed-lightbox" class="m-auto max-h-[92vh] max-w-[96vw] overflow-hidden rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] p-0 text-[var(--page-text)] shadow-2xl shadow-[var(--page-shadow)] backdrop:bg-black/70" aria-label="{{ __('ui.post_gallery') }}">
