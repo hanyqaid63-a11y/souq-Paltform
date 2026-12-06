@@ -25,6 +25,9 @@
                 <div class="min-w-0">
                     <h2 class="truncate font-bold text-[var(--page-text)]">{{ $post->user->name }}</h2>
                     <time class="text-xs text-[var(--page-text-muted)]" datetime="{{ $post->published_at->toIso8601String() }}">{{ $post->published_at->locale('ar')->diffForHumans() }}</time>
+                    @if ($post->governorate)
+                        <p class="text-xs font-semibold text-[var(--page-accent-strong)]">{{ $post->governorate->label() }}</p>
+                    @endif
                 </div>
             </div>
 

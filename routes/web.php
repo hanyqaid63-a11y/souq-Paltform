@@ -30,6 +30,9 @@ Route::post('/posts/{post}/contact', [PostContactController::class, 'store'])
 
 Route::get('/post-images/{postImage}', [PostImageController::class, 'show'])
     ->name('posts.images.show');
+Route::get('/posts/popular-hashtags', [PostController::class, 'popularHashtags'])
+    ->middleware('throttle:30,1')
+    ->name('posts.hashtags.popular');
 
 Route::get('/supervisor/post-images/{postImage}', [PostImageController::class, 'supervisor'])
     ->middleware('auth:admin')
@@ -55,6 +58,9 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/legal/accept-updated', [LegalConsentController::class, 'store'])->name('legal.consent.store');
 
     Route::get('/posts/create', [PostController::class, 'create'])->name('posts.create');
+    Route::get('/posts/hashtag-suggestions', [PostController::class, 'hashtagSuggestions'])
+        ->middleware('throttle:60,1')
+        ->name('posts.hashtags.suggestions');
     Route::post('/posts', [PostController::class, 'store'])
         ->middleware('throttle:post-create')
         ->name('posts.store');

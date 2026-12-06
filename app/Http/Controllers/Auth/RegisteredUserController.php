@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\EgyptGovernorate;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
@@ -17,6 +18,7 @@ class RegisteredUserController extends Controller
     {
         return view('auth.register', [
             'legalPagesAvailable' => $legalPages->publishedPair() !== null,
+            'governorates' => EgyptGovernorate::options(),
         ]);
     }
 
@@ -36,6 +38,7 @@ class RegisteredUserController extends Controller
             'phone' => $request->validated('phone'),
             'whatsapp_number' => $request->validated('whatsapp_number'),
             'address' => $request->validated('address'),
+            'governorate' => $request->validated('governorate'),
             'password' => $request->validated('password'),
             'terms_accepted_at' => now(),
             'terms_version' => $pages['terms']->version,

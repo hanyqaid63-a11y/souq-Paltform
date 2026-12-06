@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\EgyptGovernorate;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StorePostRequest extends FormRequest
 {
@@ -22,6 +24,7 @@ class StorePostRequest extends FormRequest
     {
         return [
             'caption' => ['required', 'string', 'max:2000'],
+            'governorate' => ['required', Rule::enum(EgyptGovernorate::class)],
             'images' => [
                 'required',
                 'array',
@@ -44,6 +47,8 @@ class StorePostRequest extends FormRequest
         return [
             'caption.required' => __('validation.posts.caption_required'),
             'caption.max' => __('validation.posts.caption_max'),
+            'governorate.required' => __('ui.governorate_required'),
+            'governorate.enum' => __('ui.governorate_invalid'),
             'images.required' => __('validation.posts.images_required'),
             'images.array' => __('validation.posts.images_array'),
             'images.min' => __('validation.posts.images_min'),

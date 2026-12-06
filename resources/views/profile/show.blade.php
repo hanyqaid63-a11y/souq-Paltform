@@ -146,6 +146,7 @@
                     __('ui.profile_email') => $user->email,
                     __('ui.profile_phone') => $user->phone,
                     __('ui.profile_whatsapp') => $user->whatsapp_number,
+                    __('ui.governorate') => $user->governorate?->label(),
                     __('ui.profile_address') => $user->address,
                     __('ui.profile_bio') => $user->bio,
                 ] as $label => $value)
@@ -157,7 +158,7 @@
             </dl>
         </section>
 
-        <section id="edit-info" class="rounded-3xl border border-[var(--page-border)] bg-[var(--page-surface)] p-5 shadow-xl shadow-[var(--page-shadow)] sm:p-8" data-profile-panel="edit-info" @if ($errors->hasAny(['name', 'email', 'email_current_password', 'phone', 'whatsapp_number', 'whatsapp_same_as_phone', 'address', 'bio'])) data-has-errors @endif aria-labelledby="edit-info-heading">
+        <section id="edit-info" class="rounded-3xl border border-[var(--page-border)] bg-[var(--page-surface)] p-5 shadow-xl shadow-[var(--page-shadow)] sm:p-8" data-profile-panel="edit-info" @if ($errors->hasAny(['name', 'email', 'email_current_password', 'phone', 'whatsapp_number', 'whatsapp_same_as_phone', 'address', 'governorate', 'bio'])) data-has-errors @endif aria-labelledby="edit-info-heading">
             <h2 id="edit-info-heading" class="text-xl font-bold text-[var(--page-text)]">{{ __('ui.edit_info') }}</h2>
             <form method="POST" action="{{ route('profile.update') }}" class="mt-5 space-y-5">
                 @csrf
@@ -220,6 +221,17 @@
                     <label for="profile-address" class="mb-2 block text-sm font-semibold text-[var(--page-text)]">{{ __('ui.profile_address') }}</label>
                     <textarea id="profile-address" name="address" rows="3" maxlength="500" autocomplete="street-address" @class(['field-control min-w-0 w-full rounded-xl px-4 py-3', 'border-red-400' => $errors->has('address')]) aria-invalid="{{ $errors->has('address') ? 'true' : 'false' }}" @if ($errors->has('address')) aria-describedby="profile-address-error" @endif>{{ old('address', $user->address) }}</textarea>
                     @error('address')<p id="profile-address-error" class="mt-2 text-sm text-red-300" role="alert">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label for="profile-governorate" class="mb-2 block text-sm font-semibold text-[var(--page-text)]">{{ __('ui.governorate') }} <span class="text-[var(--page-danger)]" aria-hidden="true">*</span></label>
+                    <select id="profile-governorate" name="governorate" required @class(['field-control min-w-0 w-full rounded-xl px-4 py-3', 'border-red-400' => $errors->has('governorate')]) aria-invalid="{{ $errors->has('governorate') ? 'true' : 'false' }}" @if ($errors->has('governorate')) aria-describedby="profile-governorate-error" @endif>
+                        <option value="">{{ __('ui.select_governorate') }}</option>
+                        @foreach ($governorates as $value => $label)
+                            <option value="{{ $value }}" @selected(old('governorate', $user->governorate?->value) === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    @error('governorate')<p id="profile-governorate-error" class="mt-2 text-sm text-[var(--page-danger)]" role="alert">{{ $message }}</p>@enderror
                 </div>
 
                 <div>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\EgyptGovernorate;
 use App\Support\EgyptianMobileNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -73,6 +74,7 @@ class UpdateProfileRequest extends FormRequest
             ],
             'whatsapp_same_as_phone' => ['sometimes', 'boolean'],
             'address' => ['nullable', 'string', 'max:500'],
+            'governorate' => ['required', Rule::enum(EgyptGovernorate::class)],
             'bio' => ['nullable', 'string', 'max:160'],
         ];
     }

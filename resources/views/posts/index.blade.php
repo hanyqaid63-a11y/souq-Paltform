@@ -60,6 +60,10 @@
                         </time>
                     </div>
 
+                    @if ($post->governorate)
+                        <p class="text-sm font-semibold text-[var(--page-accent-strong)]">{{ __('ui.governorate') }}: {{ $post->governorate->label() }}</p>
+                    @endif
+
                     <p class="break-words whitespace-pre-line leading-8 text-[var(--page-text)]">{{ $post->caption }}</p>
 
                     @can('viewContactMetrics', $post)

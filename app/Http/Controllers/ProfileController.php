@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\UpdateProfileImage;
+use App\Enums\EgyptGovernorate;
 use App\Http\Requests\UpdateProfileImageRequest;
 use App\Http\Requests\UpdateProfilePasswordRequest;
 use App\Http\Requests\UpdateProfileRequest;
@@ -19,6 +20,7 @@ class ProfileController extends Controller
     {
         return view('profile.show', [
             'user' => $this->authenticatedUser($request),
+            'governorates' => EgyptGovernorate::options(),
         ]);
     }
 
@@ -31,6 +33,7 @@ class ProfileController extends Controller
             'phone',
             'whatsapp_number',
             'address',
+            'governorate',
             'bio',
         ]));
         $user->save();

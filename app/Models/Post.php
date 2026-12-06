@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EgyptGovernorate;
 use App\Enums\PostStatus;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -22,6 +23,7 @@ class Post extends Model
     {
         return [
             'status' => PostStatus::class,
+            'governorate' => EgyptGovernorate::class,
             'reviewed_at' => 'datetime',
             'published_at' => 'datetime',
         ];

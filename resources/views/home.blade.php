@@ -1,13 +1,12 @@
 @extends('layouts.app')
 
 @section('title', __('ui.feed_title'))
-@section('header_class', 'sticky top-2 z-40 w-full px-1 pt-1.5 sm:px-2 sm:pt-2')
 @section('main_class', 'w-full max-w-none px-1 pb-12 pt-4 sm:px-2 sm:pt-5')
 
 @section('content')
     <div class="w-full max-w-none space-y-5 sm:space-y-7">
         <section class="overflow-hidden rounded-[2rem] border border-[var(--page-border)] bg-[var(--page-surface)] shadow-xl shadow-[var(--page-shadow)]" aria-labelledby="market-heading">
-            <div class="grid gap-6 bg-gradient-to-bl from-[var(--page-accent)]/15 via-[var(--page-surface)] to-[var(--page-surface-soft)] p-5 sm:p-7 lg:grid-cols-[minmax(0,0.9fr)_minmax(30rem,1.1fr)] lg:items-center lg:gap-9 lg:p-8">
+            <div class="flex flex-col gap-5 bg-gradient-to-bl from-[var(--page-accent)]/15 via-[var(--page-surface)] to-[var(--page-surface-soft)] p-5 sm:p-7 lg:p-8">
                 <header class="space-y-4">
                     <span class="inline-flex items-center gap-2 rounded-full border border-[var(--page-accent)]/30 bg-[var(--page-surface)]/80 px-3 py-1.5 text-xs font-bold tracking-wide text-[var(--page-accent-strong)]">
                         <span class="size-2 rounded-full bg-[var(--page-accent)]" aria-hidden="true"></span>
@@ -23,35 +22,7 @@
                     </div>
                 </header>
 
-                <form method="GET" action="{{ route('home') }}" role="search" class="space-y-3">
-                    <label for="market-search" class="block text-sm font-bold text-[var(--page-text)]">
-                        {{ __('ui.home_search_label') }}
-                    </label>
-                    <div class="flex flex-col gap-2 rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface-elevated)] p-2 shadow-lg shadow-[var(--page-shadow)] sm:flex-row sm:items-center">
-                        <div class="flex min-w-0 flex-1 items-center gap-3 px-3">
-                            <svg class="size-5 shrink-0 text-[var(--page-accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                <circle cx="11" cy="11" r="7" />
-                                <path stroke-linecap="round" d="m16 16 4 4" />
-                            </svg>
-                            <input
-                                id="market-search"
-                                type="search"
-                                name="q"
-                                value="{{ $searchTerm }}"
-                                maxlength="100"
-                                placeholder="{{ __('ui.home_search_placeholder') }}"
-                                class="min-h-12 w-full border-0 bg-transparent text-sm text-[var(--page-text)] outline-none placeholder:text-[var(--page-text-muted)] focus:ring-0"
-                            >
-                        </div>
-                        <button type="submit" class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--page-accent)] px-6 text-sm font-black text-[var(--page-accent-contrast)] shadow-sm transition hover:-translate-y-px hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">
-                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <circle cx="11" cy="11" r="7" />
-                                <path stroke-linecap="round" d="m16 16 4 4" />
-                            </svg>
-                            {{ __('ui.home_search_submit') }}
-                        </button>
-                    </div>
-                    <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                <div class="flex flex-wrap items-center justify-between gap-3">
                         <span class="inline-flex items-center gap-2 text-xs font-semibold text-[var(--page-text-muted)]">
                             <svg class="size-4 text-[var(--page-accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" />
@@ -72,8 +43,7 @@
                                 {{ __('ui.home_publish_cta') }}
                             </a>
                         </div>
-                    </div>
-                </form>
+                </div>
             </div>
             </section>
 
@@ -113,10 +83,27 @@
             </section>
         @endif
         @else
-            <section class="overflow-hidden rounded-3xl border border-[var(--page-border)] bg-[var(--page-surface)] shadow-xl shadow-[var(--page-shadow)]" aria-labelledby="home-composer-heading">
-                <form action="{{ route('posts.store') }}" method="POST" enctype="multipart/form-data" data-home-post-composer data-max-images="{{ (int) config('souq.posts.max_images') }}" data-max-size="{{ (int) config('souq.posts.max_image_kb') * 1024 }}" data-no-images-message="{{ __('validation.posts.images_required') }}" data-too-many-images-message="{{ __('validation.posts.images_max', ['max' => (int) config('souq.posts.max_images')]) }}" data-image-too-large-message="{{ __('validation.posts.image_size', ['max' => (int) config('souq.posts.max_image_kb')]) }}" data-success-message="{{ __('ui.post_submitted') }}" data-sending-message="{{ __('ui.home_composer_sending') }}">
+            <section class="overflow-hidden rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] shadow-lg shadow-[var(--page-shadow)]" aria-label="{{ __('ui.home_composer_create') }}">
+                <button type="button" data-home-composer-open class="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-start transition hover:bg-[var(--page-surface-soft)] sm:px-5">
+                    @if (auth()->user()->avatar_url)
+                        <img src="{{ auth()->user()->avatar_url }}" alt="" width="42" height="42" class="size-10 shrink-0 rounded-full border border-[var(--page-border)] object-cover">
+                    @else
+                        <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--page-accent)] text-sm font-black text-[var(--page-accent-contrast)]" aria-hidden="true">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
+                    @endif
+                    <span class="min-h-11 flex-1 rounded-full bg-[var(--page-surface-soft)] px-4 py-3 text-sm text-[var(--page-text-muted)]">{{ __('ui.home_composer_prompt') }}</span>
+                    <svg class="size-6 shrink-0 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8.5" cy="8.5" r="1.5" /><path stroke-linecap="round" stroke-linejoin="round" d="m21 15-5-5L5 21" /></svg>
+                </button>
+
+                <dialog data-home-composer-dialog class="m-auto max-h-[min(92dvh,48rem)] w-[min(100%-1rem,34rem)] overflow-hidden rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] p-0 text-[var(--page-text)] shadow-2xl backdrop:bg-black/60">
+                <form action="{{ route('posts.store') }}" method="POST" enctype="multipart/form-data" data-home-post-composer data-hashtag-suggestions-url="{{ route('posts.hashtags.suggestions') }}" data-max-images="{{ (int) config('souq.posts.max_images') }}" data-max-size="{{ (int) config('souq.posts.max_image_kb') * 1024 }}" data-no-images-message="{{ __('validation.posts.images_required') }}" data-too-many-images-message="{{ __('validation.posts.images_max', ['max' => (int) config('souq.posts.max_images')]) }}" data-image-too-large-message="{{ __('validation.posts.image_size', ['max' => (int) config('souq.posts.max_image_kb')]) }}" data-success-message="{{ __('ui.post_submitted') }}" data-sending-message="{{ __('ui.home_composer_sending') }}">
                     @csrf
-                    <div class="flex items-center gap-3 p-4 sm:px-5 sm:pt-5 sm:pb-3">
+                    <header class="flex items-center justify-between border-b border-[var(--page-border)] px-4 py-3">
+                        <span class="size-10" aria-hidden="true"></span>
+                        <h2 id="home-composer-heading" class="text-lg font-black">{{ __('ui.home_composer_create') }}</h2>
+                        <button type="button" data-home-composer-close class="inline-flex size-10 items-center justify-center rounded-full bg-[var(--page-surface-soft)] text-2xl text-[var(--page-text-muted)] transition hover:bg-[var(--page-border)] focus-visible:outline-2 focus-visible:outline-[var(--page-accent)]" aria-label="{{ __('ui.home_composer_close') }}">×</button>
+                    </header>
+                    <div class="max-h-[calc(min(92dvh,48rem)-4rem)] space-y-3 overflow-y-auto p-4 sm:p-5">
+                    <div class="flex items-center gap-3">
                         @if (auth()->user()->avatar_url)
                             <img src="{{ auth()->user()->avatar_url }}" alt="" width="44" height="44" class="size-11 shrink-0 rounded-full border border-[var(--page-border)] object-cover">
                         @else
@@ -125,24 +112,38 @@
                             </span>
                         @endif
                         <div class="min-w-0 flex-1">
-                            <p class="text-xs font-bold uppercase tracking-[0.16em] text-[var(--page-accent-strong)]">QAID</p>
-                            <h1 id="home-composer-heading" class="mt-1 text-lg font-black text-[var(--page-text)] sm:text-xl">
+                            <p class="text-sm font-bold text-[var(--page-text)]">
                                 {{ __('ui.home_composer_greeting', ['name' => auth()->user()->name]) }}
-                            </h1>
+                            </p>
                         </div>
                     </div>
 
-                    <div class="px-4 pb-4 sm:px-5">
+                    <div>
                         <label for="home-post-caption" class="sr-only">{{ __('ui.post_caption') }}</label>
-                        <textarea id="home-post-caption" name="caption" rows="2" maxlength="2000" required data-home-composer-caption class="field-control w-full resize-y rounded-2xl px-4 py-2.5 text-sm leading-6 sm:text-base" placeholder="{{ __('ui.home_composer_prompt') }}"></textarea>
+                        <div class="relative">
+                            <textarea id="home-post-caption" name="caption" rows="5" maxlength="2000" required data-home-composer-caption data-hashtag-input class="field-control min-h-36 w-full resize-y rounded-xl border-0 bg-transparent px-1 py-2 text-base leading-7 shadow-none focus:ring-0 sm:text-lg" placeholder="{{ __('ui.home_composer_prompt') }}"></textarea>
+                            <div data-hashtag-suggestions role="listbox" aria-label="{{ __('ui.hashtag_suggestions') }}" hidden class="absolute inset-x-0 top-full z-30 mt-1 max-h-48 overflow-y-auto rounded-xl border border-[var(--page-border)] bg-[var(--page-surface)] p-1.5 shadow-xl shadow-[var(--page-shadow)]"></div>
+                        </div>
                         <p data-home-composer-caption-error class="mt-1 text-sm text-[var(--page-danger)]" role="alert"></p>
                     </div>
 
-                    <div class="space-y-2 border-t border-[var(--page-border)] px-4 py-3 sm:px-5">
+                    <div>
+                        <label for="home-post-governorate" class="mb-2 block text-sm font-semibold text-[var(--page-text)]">{{ __('ui.governorate') }} <span class="text-[var(--page-danger)]" aria-hidden="true">*</span></label>
+                        <select id="home-post-governorate" name="governorate" required class="field-control w-full rounded-xl px-4 py-3">
+                            <option value="">{{ __('ui.select_governorate') }}</option>
+                            @foreach ($governorates as $value => $label)
+                                <option value="{{ $value }}" @selected(auth()->user()->governorate?->value === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <p data-home-composer-governorate-error class="mt-1 text-sm text-[var(--page-danger)]" role="alert"></p>
+                    </div>
+
+                    <div class="space-y-3 rounded-xl border border-[var(--page-border)] p-3">
                         <div class="flex flex-wrap items-center justify-between gap-3">
+                            <p class="text-sm font-bold text-[var(--page-text)]">{{ __('ui.home_composer_add_to_post') }}</p>
                             <div class="flex flex-wrap items-center gap-2">
                                 <input id="home-post-images" class="sr-only" type="file" name="images[]" accept="image/jpeg,image/png,image/webp" multiple data-home-composer-images>
-                                <label for="home-post-images" class="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-[var(--page-border)] px-3 text-sm font-bold text-[var(--page-text-muted)] transition hover:bg-[var(--page-surface-soft)] hover:text-[var(--page-accent-strong)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--page-accent)]">
+                                <label for="home-post-images" class="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg bg-[var(--page-surface-soft)] px-3 text-sm font-bold text-[var(--page-text)] transition hover:bg-[var(--page-border)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--page-accent)]">
                                     <svg class="size-5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                         <rect x="3" y="3" width="18" height="18" rx="3" />
                                         <circle cx="8.5" cy="8.5" r="1.5" />
@@ -153,15 +154,20 @@
                                 <span data-home-composer-image-count class="text-xs text-[var(--page-text-muted)]" aria-live="polite"></span>
                                 <button type="button" data-home-composer-clear-images hidden class="min-h-10 rounded-xl px-3 text-xs font-semibold text-[var(--page-danger)] hover:bg-[var(--page-danger)]/10">{{ __('ui.home_composer_clear_images') }}</button>
                             </div>
-                            <button type="submit" data-home-composer-submit class="inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--page-accent)] px-5 text-sm font-black text-[var(--page-accent-contrast)] shadow-sm transition hover:-translate-y-px hover:brightness-105 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">
-                                {{ __('ui.submit_post') }}
-                            </button>
                         </div>
-                        <div data-home-composer-preview class="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-live="polite"></div>
+                        <label for="home-post-images" data-home-composer-dropzone class="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[var(--page-border)] bg-[var(--page-surface-soft)] px-4 py-4 text-center text-sm text-[var(--page-text-muted)] transition hover:border-[var(--page-accent)] data-[dragging=true]:border-[var(--page-accent)] data-[dragging=true]:bg-[var(--page-accent)]/10">
+                            <svg class="size-7 text-[var(--page-accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
+                            <span class="font-bold text-[var(--page-text)]">{{ __('ui.home_composer_drop_images') }}</span>
+                            <span class="text-xs">{{ __('ui.home_composer_image_limit', ['max' => (int) config('souq.posts.max_images')]) }}</span>
+                        </label>
+                        <div data-home-composer-preview class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6" aria-live="polite"></div>
                         <p data-home-composer-images-error class="text-sm text-[var(--page-danger)]" role="alert"></p>
                         <p data-home-composer-feedback class="text-sm text-[var(--page-text-muted)]" role="status" aria-live="polite"></p>
                     </div>
+                    <button type="submit" data-home-composer-submit class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--page-accent)] px-5 text-sm font-black text-[var(--page-accent-contrast)] shadow-sm transition hover:brightness-105 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">{{ __('ui.submit_post') }}</button>
+                    </div>
                 </form>
+                </dialog>
             </section>
         @endguest
 
@@ -179,7 +185,7 @@
                     </span>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6">
+                <div class="grid auto-rows-fr grid-cols-2 items-stretch gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6">
                     @foreach ($platformAdvertisements as $advertisement)
                         <x-platform-advertisement :advertisement="$advertisement" />
                     @endforeach
@@ -208,8 +214,8 @@
             <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--page-border)] pb-4">
                 <div>
                     <p class="text-xs font-bold uppercase tracking-[0.18em] text-[var(--page-accent-strong)]">{{ __('ui.home_market_eyebrow') }}</p>
-                    <h2 id="latest-heading" class="mt-1 text-2xl font-black text-[var(--page-text)] sm:text-3xl">
-                        {{ $searchTerm !== '' ? __('ui.home_search_results', ['query' => $searchTerm]) : __('ui.home_latest_title') }}
+                        <h2 id="latest-heading" class="mt-1 text-2xl font-black text-[var(--page-text)] sm:text-3xl">
+                        {{ $searchTerm !== '' ? __('ui.home_search_results', ['query' => $searchTerm]) : ($selectedGovernorate !== '' ? __('ui.home_governorate_results', ['governorate' => $governorates[$selectedGovernorate]]) : __('ui.home_latest_title')) }}
                     </h2>
                 </div>
                 <p class="rounded-full border border-[var(--page-border)] bg-[var(--page-surface)] px-3 py-1.5 text-sm font-semibold text-[var(--page-text-muted)]">
@@ -217,13 +223,13 @@
                 </p>
             </div>
 
-            <div class="grid grid-cols-2 items-start gap-2 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6">
+            <div class="grid auto-rows-fr grid-cols-2 items-stretch gap-2 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6">
                 @forelse ($posts as $post)
                     @php
                         $images = $post->images;
                         $firstImage = $images->first();
                     @endphp
-                    <article class="group relative min-w-0 overflow-visible rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] shadow-md shadow-[var(--page-shadow)] transition duration-200 hover:z-30 hover:-translate-y-1 hover:shadow-xl" data-post-card>
+                    <article class="group relative flex h-full min-w-0 flex-col overflow-visible rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] shadow-md shadow-[var(--page-shadow)] transition duration-200 hover:z-30 hover:-translate-y-1 hover:shadow-xl" data-post-card>
                         <div class="relative z-40 flex min-w-0 items-center justify-between gap-2 px-3 py-3 sm:px-4">
                             <div class="flex min-w-0 items-center gap-2">
                                 @if ($post->user->avatar_url)
@@ -238,6 +244,9 @@
                                     <time class="text-[10px] text-[var(--page-text-muted)]" datetime="{{ $post->published_at->toIso8601String() }}">
                                         {{ $post->published_at->locale('ar')->diffForHumans() }}
                                     </time>
+                                    @if ($post->governorate)
+                                        <span class="block truncate text-[10px] text-[var(--page-accent-strong)]">{{ $post->governorate->label() }}</span>
+                                    @endif
                                 </div>
                             </div>
                             <a href="{{ auth()->check() ? route('posts.reports.create', $post) : route('login') }}" class="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-[var(--page-text-muted)] transition hover:bg-[var(--page-surface-soft)] hover:text-[var(--page-danger)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]" aria-label="{{ __('ui.report_content') }}" title="{{ __('ui.report_content') }}">
@@ -292,8 +301,8 @@
                             @endif
                         </div>
 
-                        <div class="p-3 sm:p-4">
-                            <div class="min-h-14">
+                        <div class="flex-1 p-3 sm:p-4">
+                            <div class="h-[4.5rem] overflow-hidden">
                                 <a href="{{ route('posts.show', $post) }}" class="block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">
                                     <h3 class="line-clamp-3 break-words text-xs font-bold leading-6 text-[var(--page-text)] transition-colors group-hover:text-[var(--page-accent-strong)] sm:text-sm">
                                         {{ $post->caption }}
@@ -302,7 +311,9 @@
                             </div>
                         </div>
 
-                        @include('posts._post-actions', ['post' => $post, 'homeCard' => true])
+                        <div class="mt-auto">
+                            @include('posts._post-actions', ['post' => $post, 'homeCard' => true])
+                        </div>
                     </article>
                 @empty
                     <div class="col-span-full rounded-2xl border border-dashed border-[var(--page-border)] bg-[var(--page-surface)] px-5 py-14 text-center shadow-sm">
@@ -313,9 +324,9 @@
                             </svg>
                         </span>
                         <p class="mt-4 text-base font-bold text-[var(--page-text)]">
-                            {{ $searchTerm !== '' ? __('ui.home_no_search_results') : __('ui.feed_empty') }}
+                            {{ ($searchTerm !== '' || $selectedGovernorate !== '') ? __('ui.home_no_search_results') : __('ui.feed_empty') }}
                         </p>
-                        @if ($searchTerm !== '')
+                        @if ($searchTerm !== '' || $selectedGovernorate !== '')
                             <a href="{{ route('home') }}" class="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[var(--page-accent)] px-5 text-sm font-bold text-[var(--page-accent-contrast)] hover:brightness-105">
                                 {{ __('ui.home_browse_all') }}
                             </a>

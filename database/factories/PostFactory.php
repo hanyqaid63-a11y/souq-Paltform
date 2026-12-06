@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\EgyptGovernorate;
 use App\Enums\PostStatus;
 use App\Models\Post;
 use App\Models\User;
@@ -22,6 +23,7 @@ class PostFactory extends Factory
         return [
             'user_id' => User::factory(),
             'caption' => fake()->paragraph(),
+            'governorate' => fake()->randomElement(EgyptGovernorate::cases()),
             'status' => PostStatus::Pending,
             'reviewed_by' => null,
             'reviewed_at' => null,

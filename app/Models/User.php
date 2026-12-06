@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\EgyptGovernorate;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -16,7 +17,7 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'email', 'phone', 'whatsapp_number', 'address', 'bio', 'password', 'terms_accepted_at', 'terms_version', 'privacy_version'])]
+#[Fillable(['name', 'email', 'phone', 'whatsapp_number', 'address', 'governorate', 'bio', 'password', 'terms_accepted_at', 'terms_version', 'privacy_version'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -38,6 +39,7 @@ class User extends Authenticatable
             'terms_version' => 'integer',
             'privacy_version' => 'integer',
             'password' => 'hashed',
+            'governorate' => EgyptGovernorate::class,
         ];
     }
 

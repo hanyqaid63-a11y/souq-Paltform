@@ -29,7 +29,7 @@
             </p>
         @endif
 
-        <form method="POST" action="{{ route('posts.store') }}" enctype="multipart/form-data" class="mt-7 space-y-6">
+        <form method="POST" action="{{ route('posts.store') }}" enctype="multipart/form-data" data-hashtag-suggestions-url="{{ route('posts.hashtags.suggestions') }}" class="mt-7 space-y-6">
             @csrf
 
             <div>
@@ -37,19 +37,34 @@
                     <label for="caption" class="text-sm font-semibold text-[var(--page-text)]">{{ __('ui.post_caption') }}</label>
                     <span id="caption-count" class="text-xs text-[var(--page-text-muted)]" aria-live="polite">0 / 2000</span>
                 </div>
-                <textarea
-                    id="caption"
-                    name="caption"
-                    rows="6"
-                    maxlength="2000"
-                    required
-                    aria-invalid="{{ $errors->has('caption') ? 'true' : 'false' }}"
-                    aria-describedby="caption-hint caption-error"
-                    class="field-control mt-2 w-full rounded-xl px-4 py-3"
-                    placeholder="{{ __('ui.post_caption') }}"
-                >{{ old('caption') }}</textarea>
+                <div class="relative mt-2">
+                    <textarea
+                        id="caption"
+                        name="caption"
+                        rows="6"
+                        maxlength="2000"
+                        required
+                        data-hashtag-input
+                        aria-invalid="{{ $errors->has('caption') ? 'true' : 'false' }}"
+                        aria-describedby="caption-hint caption-error"
+                        class="field-control w-full rounded-xl px-4 py-3"
+                        placeholder="{{ __('ui.post_caption') }}"
+                    >{{ old('caption') }}</textarea>
+                    <div data-hashtag-suggestions role="listbox" aria-label="{{ __('ui.hashtag_suggestions') }}" hidden class="absolute inset-x-0 top-full z-30 mt-1 max-h-48 overflow-y-auto rounded-xl border border-[var(--page-border)] bg-[var(--page-surface)] p-1.5 shadow-xl shadow-[var(--page-shadow)]"></div>
+                </div>
                 <p id="caption-hint" class="mt-2 text-xs text-[var(--page-text-muted)]">{{ __('validation.posts.caption_max') }}</p>
                 <p id="caption-error" class="mt-1 min-h-5 text-sm text-[var(--page-danger)]" role="alert">{{ $errors->first('caption') }}</p>
+            </div>
+
+            <div>
+                <label for="governorate" class="mb-2 block text-sm font-semibold text-[var(--page-text)]">{{ __('ui.governorate') }} <span class="text-[var(--page-danger)]" aria-hidden="true">*</span></label>
+                <select id="governorate" name="governorate" required @class(['field-control w-full rounded-xl px-4 py-3', 'border-red-400' => $errors->has('governorate')]) aria-invalid="{{ $errors->has('governorate') ? 'true' : 'false' }}" @if ($errors->has('governorate')) aria-describedby="governorate-error" @endif>
+                    <option value="">{{ __('ui.select_governorate') }}</option>
+                    @foreach ($governorates as $value => $label)
+                        <option value="{{ $value }}" @selected(old('governorate', auth()->user()->governorate?->value) === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('governorate')<p id="governorate-error" class="mt-2 text-sm text-[var(--page-danger)]" role="alert">{{ $message }}</p>@enderror
             </div>
 
             <div>

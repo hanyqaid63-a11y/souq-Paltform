@@ -244,19 +244,395 @@ if (galleryDialog instanceof HTMLDialogElement) {
 
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
 
+const navbarSearchShell = document.querySelector('[data-navbar-shell]');
+const navbarSearchToggles = document.querySelectorAll('[data-navbar-search-toggle]');
+const navbarSearchPanel = navbarSearchShell?.querySelector('[data-navbar-search-panel]');
+const navbarSearchInput = navbarSearchShell?.querySelector('[data-navbar-search-input]');
+const navbarSearchForm = navbarSearchShell?.querySelector('[data-navbar-search-form]');
+const navbarSearchHistory = navbarSearchShell?.querySelector('[data-navbar-search-history]');
+const navbarSearchEmpty = navbarSearchShell?.querySelector('[data-navbar-search-empty]');
+const navbarSearchClear = navbarSearchShell?.querySelector('[data-navbar-search-clear]');
+const popularHashtagList = navbarSearchShell?.querySelector('[data-popular-hashtags]');
+const popularHashtagsEmpty = navbarSearchShell?.querySelector('[data-popular-hashtags-empty]');
+const navbarSearchStorageKey = 'souq-search-history';
+
+if (
+    navbarSearchShell instanceof HTMLElement
+    && navbarSearchToggles instanceof NodeList
+    && navbarSearchPanel instanceof HTMLElement
+    && navbarSearchInput instanceof HTMLInputElement
+    && navbarSearchForm instanceof HTMLFormElement
+    && navbarSearchHistory instanceof HTMLUListElement
+    && navbarSearchEmpty instanceof HTMLElement
+    && navbarSearchClear instanceof HTMLButtonElement
+    && popularHashtagList instanceof HTMLElement
+    && popularHashtagsEmpty instanceof HTMLElement
+) {
+    let popularHashtagsLoaded = false;
+
+    const readSearchHistory = () => {
+        try {
+            const history = JSON.parse(localStorage.getItem(navbarSearchStorageKey) || '[]');
+            return Array.isArray(history) ? history.filter((term) => typeof term === 'string') : [];
+        } catch {
+            return [];
+        }
+    };
+
+    const saveSearchHistory = (history) => {
+        try {
+            localStorage.setItem(navbarSearchStorageKey, JSON.stringify(history));
+        } catch {}
+    };
+
+    const renderSearchHistory = () => {
+        const history = readSearchHistory();
+        navbarSearchHistory.replaceChildren();
+        navbarSearchEmpty.hidden = history.length > 0;
+        navbarSearchClear.hidden = history.length === 0;
+
+        history.forEach((term) => {
+            const item = document.createElement('li');
+            item.className = 'flex items-center gap-2 rounded-xl p-1 transition hover:bg-[var(--page-surface-soft)]';
+
+            const selectButton = document.createElement('button');
+            selectButton.type = 'button';
+            selectButton.dataset.searchTerm = term;
+            selectButton.className = 'flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2 text-start text-sm text-[var(--page-text)]';
+            selectButton.innerHTML = '<span class="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--page-surface-soft)]" aria-hidden="true">◷</span>';
+            const termLabel = document.createElement('span');
+            termLabel.className = 'truncate';
+            termLabel.textContent = term;
+            selectButton.append(termLabel);
+
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.dataset.removeSearchTerm = term;
+            removeButton.className = 'inline-flex size-9 shrink-0 items-center justify-center rounded-full text-lg text-[var(--page-text-muted)] hover:bg-[var(--page-border)] hover:text-[var(--page-text)]';
+            removeButton.setAttribute('aria-label', navbarSearchHistory.dataset.removeLabel || 'Remove search');
+            removeButton.textContent = '×';
+
+            item.append(selectButton, removeButton);
+            navbarSearchHistory.append(item);
+        });
+    };
+
+    const loadPopularHashtags = async () => {
+        if (popularHashtagsLoaded) return;
+
+        try {
+            const response = await fetch(navbarSearchPanel.dataset.popularHashtagsUrl, {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
+
+            if (!response.ok) throw new Error('Unable to load hashtags.');
+
+            const payload = await response.json();
+            const hashtags = Array.isArray(payload.hashtags) ? payload.hashtags : [];
+            popularHashtagList.replaceChildren();
+
+            hashtags.forEach((hashtag) => {
+                if (typeof hashtag.tag !== 'string' || typeof hashtag.count !== 'number') return;
+
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.popularHashtag = hashtag.tag;
+                button.className = 'inline-flex min-h-9 items-center gap-2 rounded-full border border-[var(--page-border)] bg-[var(--page-surface-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--page-text)] transition hover:border-[var(--page-accent)] hover:text-[var(--page-accent-strong)] focus-visible:outline-2 focus-visible:outline-[var(--page-accent)]';
+
+                const tag = document.createElement('span');
+                tag.textContent = `#${hashtag.tag}`;
+                const count = document.createElement('span');
+                count.className = 'text-[10px] text-[var(--page-text-muted)]';
+                count.textContent = (popularHashtagList.dataset.countLabel || ':count')
+                    .replace(':count', String(hashtag.count));
+                button.append(tag, count);
+                popularHashtagList.append(button);
+            });
+
+            popularHashtagsEmpty.hidden = popularHashtagList.childElementCount > 0;
+            popularHashtagsLoaded = true;
+        } catch {
+            popularHashtagsEmpty.textContent = popularHashtagList.dataset.errorLabel || '';
+            popularHashtagsEmpty.hidden = false;
+        }
+    };
+
+    const closeSearchPanel = () => {
+        navbarSearchPanel.hidden = true;
+        navbarSearchToggles.forEach((toggle) => toggle.setAttribute('aria-expanded', 'false'));
+    };
+
+    const positionSearchPanel = (trigger) => {
+        if (window.matchMedia('(min-width: 768px)').matches && trigger instanceof HTMLElement) {
+            const triggerBounds = trigger.getBoundingClientRect();
+            navbarSearchPanel.style.right = `${Math.max(12, window.innerWidth - triggerBounds.right)}px`;
+            navbarSearchPanel.style.left = 'auto';
+            navbarSearchPanel.style.top = `${triggerBounds.bottom + 8}px`;
+            navbarSearchPanel.style.bottom = 'auto';
+            navbarSearchPanel.style.width = 'min(24rem, calc(100vw - 1.5rem))';
+            return;
+        }
+
+        ['right', 'left', 'top', 'bottom', 'width'].forEach((property) => navbarSearchPanel.style.removeProperty(property));
+    };
+
+    navbarSearchToggles.forEach((toggle) => toggle.addEventListener('click', (event) => {
+        const shouldOpen = navbarSearchPanel.hidden;
+        navbarSearchPanel.hidden = !shouldOpen;
+        navbarSearchToggles.forEach((searchToggle) => searchToggle.setAttribute('aria-expanded', String(shouldOpen)));
+
+        if (shouldOpen) {
+            positionSearchPanel(event.currentTarget);
+            renderSearchHistory();
+            loadPopularHashtags();
+            navbarSearchInput.focus();
+        }
+    }));
+
+    window.addEventListener('resize', () => {
+        if (!navbarSearchPanel.hidden) {
+            const visibleTrigger = Array.from(navbarSearchToggles).find((toggle) => toggle.getClientRects().length > 0);
+            positionSearchPanel(visibleTrigger);
+        }
+    });
+
+    navbarSearchForm.addEventListener('submit', () => {
+        const term = navbarSearchInput.value.trim();
+        if (!term) return;
+
+        const history = [term, ...readSearchHistory().filter((savedTerm) => savedTerm !== term)].slice(0, 8);
+        saveSearchHistory(history);
+    });
+
+    navbarSearchHistory.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return;
+
+        const removeButton = event.target.closest('[data-remove-search-term]');
+        if (removeButton instanceof HTMLButtonElement) {
+            const nextHistory = readSearchHistory().filter((term) => term !== removeButton.dataset.removeSearchTerm);
+            saveSearchHistory(nextHistory);
+            renderSearchHistory();
+            return;
+        }
+
+        const selectButton = event.target.closest('[data-search-term]');
+        if (selectButton instanceof HTMLButtonElement) {
+            navbarSearchInput.value = selectButton.dataset.searchTerm || '';
+            navbarSearchForm.requestSubmit();
+        }
+    });
+
+    navbarSearchClear.addEventListener('click', () => {
+        saveSearchHistory([]);
+        renderSearchHistory();
+    });
+
+    popularHashtagList.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return;
+
+        const button = event.target.closest('[data-popular-hashtag]');
+        if (!(button instanceof HTMLButtonElement)) return;
+
+        navbarSearchInput.value = `#${button.dataset.popularHashtag || ''}`;
+        navbarSearchForm.requestSubmit();
+    });
+
+    document.addEventListener('click', (event) => {
+        if (
+            event.target instanceof Node
+            && !navbarSearchShell.contains(event.target)
+            && !(event.target instanceof Element && event.target.closest('[data-navbar-search-toggle]'))
+        ) {
+            closeSearchPanel();
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !navbarSearchPanel.hidden) {
+            closeSearchPanel();
+            Array.from(navbarSearchToggles).find((toggle) => toggle.getClientRects().length > 0)?.focus();
+        }
+    });
+}
+
+const mobileAccountMenu = document.querySelector('[data-account-menu="mobile"]');
+
+if (mobileAccountMenu instanceof HTMLDetailsElement) {
+    document.addEventListener('click', (event) => {
+        if (event.target instanceof Node && !mobileAccountMenu.contains(event.target)) {
+            mobileAccountMenu.open = false;
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') mobileAccountMenu.open = false;
+    });
+}
+
+document.querySelectorAll('[data-hashtag-input]').forEach((input) => {
+    if (!(input instanceof HTMLTextAreaElement)) return;
+
+    const form = input.closest('form');
+    const suggestionsPanel = form?.querySelector('[data-hashtag-suggestions]');
+    const suggestionsUrl = form?.dataset.hashtagSuggestionsUrl;
+
+    if (!(suggestionsPanel instanceof HTMLElement) || !suggestionsUrl) return;
+
+    suggestionsPanel.id = `${input.id}-hashtag-suggestions`;
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-controls', suggestionsPanel.id);
+    input.setAttribute('aria-haspopup', 'listbox');
+
+    let debounceTimer = null;
+    let activeRequest = null;
+
+    const currentHashtag = () => {
+        const textBeforeCursor = input.value.slice(0, input.selectionStart);
+        const match = textBeforeCursor.match(/(?:^|[^\p{L}\p{N}_])#([\p{L}\p{N}_]{1,50})$/u);
+
+        if (!match) return null;
+
+        return {
+            query: match[1],
+            start: input.selectionStart - match[1].length - 1,
+            end: input.selectionStart,
+        };
+    };
+
+    const hideSuggestions = () => {
+        suggestionsPanel.hidden = true;
+        input.setAttribute('aria-expanded', 'false');
+        suggestionsPanel.replaceChildren();
+    };
+
+    const insertHashtag = (hashtag) => {
+        const activeHashtag = currentHashtag();
+
+        if (!activeHashtag) return;
+
+        const insertedText = `#${hashtag} `;
+        input.value = input.value.slice(0, activeHashtag.start)
+            + insertedText
+            + input.value.slice(activeHashtag.end);
+
+        const cursorPosition = activeHashtag.start + insertedText.length;
+        input.focus();
+        input.setSelectionRange(cursorPosition, cursorPosition);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        hideSuggestions();
+    };
+
+    const loadSuggestions = async () => {
+        const activeHashtag = currentHashtag();
+
+        if (!activeHashtag) {
+            hideSuggestions();
+            return;
+        }
+
+        activeRequest?.abort();
+        activeRequest = new AbortController();
+        const requestedPrefix = activeHashtag.query;
+
+        try {
+            const url = new URL(suggestionsUrl, window.location.href);
+            url.searchParams.set('q', activeHashtag.query);
+
+            const response = await fetch(url, {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+                signal: activeRequest.signal,
+            });
+
+            if (!response.ok) {
+                hideSuggestions();
+                return;
+            }
+
+            const payload = await response.json();
+            if (currentHashtag()?.query !== requestedPrefix || !Array.isArray(payload.hashtags) || payload.hashtags.length === 0) {
+                hideSuggestions();
+                return;
+            }
+
+            suggestionsPanel.replaceChildren();
+            payload.hashtags.forEach((hashtag) => {
+                if (typeof hashtag !== 'string') return;
+
+                const option = document.createElement('button');
+                option.type = 'button';
+                option.setAttribute('role', 'option');
+                option.className = 'block w-full rounded-lg px-3 py-2 text-start text-sm font-semibold text-[var(--page-accent-strong)] transition hover:bg-[var(--page-surface-soft)] focus-visible:outline-2 focus-visible:outline-[var(--page-accent)]';
+                option.textContent = `#${hashtag}`;
+                option.addEventListener('pointerdown', (event) => event.preventDefault());
+                option.addEventListener('mousedown', (event) => event.preventDefault());
+                option.addEventListener('click', () => insertHashtag(hashtag));
+                suggestionsPanel.append(option);
+            });
+
+            suggestionsPanel.hidden = suggestionsPanel.childElementCount === 0;
+            input.setAttribute('aria-expanded', String(!suggestionsPanel.hidden));
+        } catch (error) {
+            if (!(error instanceof DOMException && error.name === 'AbortError')) hideSuggestions();
+        }
+    };
+
+    const scheduleSuggestions = () => {
+        window.clearTimeout(debounceTimer);
+        debounceTimer = window.setTimeout(loadSuggestions, 180);
+    };
+
+    input.addEventListener('input', scheduleSuggestions);
+    input.addEventListener('keyup', (event) => {
+        if (event.key === 'Escape') {
+            activeRequest?.abort();
+            hideSuggestions();
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            scheduleSuggestions();
+        }
+    });
+    input.addEventListener('click', scheduleSuggestions);
+    input.addEventListener('blur', () => window.setTimeout(hideSuggestions, 120));
+});
+
 const homePostComposer = document.querySelector('[data-home-post-composer]');
 
 if (homePostComposer instanceof HTMLFormElement) {
+    const composerDialog = homePostComposer.closest('[data-home-composer-dialog]');
+    const openComposerButton = document.querySelector('[data-home-composer-open]');
+    const closeComposerButton = composerDialog?.querySelector('[data-home-composer-close]');
     const caption = homePostComposer.querySelector('[data-home-composer-caption]');
     const captionError = homePostComposer.querySelector('[data-home-composer-caption-error]');
+    const governorate = homePostComposer.querySelector('[name="governorate"]');
+    const governorateError = homePostComposer.querySelector('[data-home-composer-governorate-error]');
     const imagePicker = homePostComposer.querySelector('[data-home-composer-images]');
     const imageCount = homePostComposer.querySelector('[data-home-composer-image-count]');
     const imagePreview = homePostComposer.querySelector('[data-home-composer-preview]');
     const imageError = homePostComposer.querySelector('[data-home-composer-images-error]');
     const clearImagesButton = homePostComposer.querySelector('[data-home-composer-clear-images]');
+    const dropzone = homePostComposer.querySelector('[data-home-composer-dropzone]');
     const feedback = homePostComposer.querySelector('[data-home-composer-feedback]');
     const submitButton = homePostComposer.querySelector('[data-home-composer-submit]');
     const objectUrls = [];
+    let selectedFiles = [];
+
+    governorate?.addEventListener('change', () => {
+        if (governorateError) governorateError.textContent = '';
+    });
+
+    openComposerButton?.addEventListener('click', () => {
+        if (composerDialog instanceof HTMLDialogElement && !composerDialog.open) {
+            composerDialog.showModal();
+            caption instanceof HTMLTextAreaElement && caption.focus();
+        }
+    });
+    closeComposerButton?.addEventListener('click', () => {
+        if (composerDialog instanceof HTMLDialogElement) composerDialog.close();
+    });
+    composerDialog?.addEventListener('click', (event) => {
+        if (event.target === composerDialog && composerDialog instanceof HTMLDialogElement) composerDialog.close();
+    });
 
     const clearImagePreview = () => {
         objectUrls.forEach((url) => URL.revokeObjectURL(url));
@@ -296,8 +672,36 @@ if (homePostComposer instanceof HTMLFormElement) {
         });
     };
 
-    imagePicker?.addEventListener('change', renderSelectedImages);
+    const addImages = (incomingFiles) => {
+        if (!(imagePicker instanceof HTMLInputElement)) return;
+
+        const transfer = new DataTransfer();
+        [...selectedFiles, ...Array.from(incomingFiles)].forEach((file) => transfer.items.add(file));
+        imagePicker.files = transfer.files;
+        selectedFiles = Array.from(transfer.files);
+        renderSelectedImages();
+    };
+
+    imagePicker?.addEventListener('change', () => {
+        if (!(imagePicker instanceof HTMLInputElement)) return;
+        addImages(imagePicker.files || []);
+    });
+
+    if (dropzone instanceof HTMLElement && imagePicker instanceof HTMLInputElement) {
+        ['dragenter', 'dragover'].forEach((eventName) => dropzone.addEventListener(eventName, (event) => {
+            event.preventDefault();
+            dropzone.dataset.dragging = 'true';
+        }));
+        ['dragleave', 'drop'].forEach((eventName) => dropzone.addEventListener(eventName, (event) => {
+            event.preventDefault();
+            delete dropzone.dataset.dragging;
+        }));
+        dropzone.addEventListener('drop', (event) => {
+            if (event.dataTransfer?.files.length) addImages(event.dataTransfer.files);
+        });
+    }
     clearImagesButton?.addEventListener('click', () => {
+        selectedFiles = [];
         if (imagePicker instanceof HTMLInputElement) imagePicker.value = '';
         renderSelectedImages();
     });
@@ -307,6 +711,7 @@ if (homePostComposer instanceof HTMLFormElement) {
         if (!(caption instanceof HTMLTextAreaElement) || !(imagePicker instanceof HTMLInputElement) || !(submitButton instanceof HTMLButtonElement)) return;
 
         if (captionError) captionError.textContent = '';
+        if (governorateError) governorateError.textContent = '';
         if (imageError) imageError.textContent = '';
         if (feedback) {
             feedback.textContent = '';
@@ -340,16 +745,19 @@ if (homePostComposer instanceof HTMLFormElement) {
 
             if (!response.ok) {
                 const captionMessage = payload.errors?.caption?.[0] || '';
+                const governorateMessage = payload.errors?.governorate?.[0] || '';
                 const imageMessages = Object.entries(payload.errors || {})
                     .filter(([field]) => field === 'images' || field.startsWith('images.'))
                     .flatMap(([, messages]) => messages);
 
                 if (captionError) captionError.textContent = captionMessage;
+                if (governorateError) governorateError.textContent = governorateMessage;
                 if (imageError) imageError.textContent = imageMessages[0] || '';
-                throw new Error(captionMessage || imageMessages[0] || payload.message || 'تعذر إرسال المنشور.');
+                throw new Error(captionMessage || governorateMessage || imageMessages[0] || payload.message || 'تعذر إرسال المنشور.');
             }
 
             homePostComposer.reset();
+            selectedFiles = [];
             clearImagePreview();
             renderSelectedImages();
             if (imageError) imageError.textContent = '';
@@ -358,6 +766,7 @@ if (homePostComposer instanceof HTMLFormElement) {
                 feedback.textContent = payload.message || homePostComposer.dataset.successMessage || '';
                 feedback.classList.add('text-emerald-700');
             }
+            if (composerDialog instanceof HTMLDialogElement) composerDialog.close();
         } catch (error) {
             if (feedback) {
                 feedback.textContent = error instanceof Error ? error.message : 'تعذر إرسال المنشور.';

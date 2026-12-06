@@ -71,6 +71,19 @@
                 @enderror
             </div>
 
+            <div>
+                <label for="governorate" class="mb-2 block text-sm font-semibold text-[var(--page-text)]">
+                    {{ __('ui.governorate') }} <span class="text-[var(--page-danger)]" aria-hidden="true">*</span>
+                </label>
+                <select id="governorate" name="governorate" required @class(['field-control w-full rounded-xl px-4 py-3', 'border-red-400' => $errors->has('governorate')]) aria-invalid="{{ $errors->has('governorate') ? 'true' : 'false' }}" @if ($errors->has('governorate')) aria-describedby="governorate-error" @endif>
+                    <option value="">{{ __('ui.select_governorate') }}</option>
+                    @foreach ($governorates as $value => $label)
+                        <option value="{{ $value }}" @selected(old('governorate') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('governorate')<p id="governorate-error" class="mt-2 text-sm text-[var(--page-danger)]" role="alert">{{ $message }}</p>@enderror
+            </div>
+
             <div class="rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface-soft)] p-4">
                 <label for="whatsapp_same_as_phone" class="flex cursor-pointer items-center gap-3 text-sm font-medium text-[var(--page-text)]">
                     <input id="whatsapp_same_as_phone" name="whatsapp_same_as_phone" type="checkbox" value="1"

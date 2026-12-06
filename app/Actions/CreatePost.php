@@ -16,7 +16,7 @@ class CreatePost
     public function __construct(private SecureImageStore $imageStore) {}
 
     /**
-     * @param  array{caption: string, images: array<int, UploadedFile>}  $attributes
+     * @param  array{caption: string, governorate: string, images: array<int, UploadedFile>}  $attributes
      */
     public function handle(User $user, array $attributes): Post
     {
@@ -60,6 +60,7 @@ class CreatePost
 
                 $post = new Post;
                 $post->caption = $attributes['caption'];
+                $post->governorate = $attributes['governorate'];
                 $post->status = PostStatus::Pending;
                 $lockedUser->posts()->save($post);
                 $postId = (int) $post->getKey();

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Enums\EgyptGovernorate;
 use App\Support\AccessLogClientSignals;
 use App\Support\EgyptianMobileNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -73,6 +74,7 @@ class RegisterRequest extends FormRequest
             ],
             'whatsapp_same_as_phone' => ['sometimes', 'boolean'],
             'address' => ['nullable', 'string', 'max:500'],
+            'governorate' => ['required', Rule::enum(EgyptGovernorate::class)],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
             'terms_consent' => ['accepted'],
             ...AccessLogClientSignals::validationRules(),

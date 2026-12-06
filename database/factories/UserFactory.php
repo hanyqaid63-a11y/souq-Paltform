@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\EgyptGovernorate;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -30,6 +31,7 @@ class UserFactory extends Factory
             'phone' => fake()->unique()->numerify('010########'),
             'whatsapp_number' => fake()->numerify('010########'),
             'address' => fake()->optional()->address(),
+            'governorate' => fake()->randomElement(EgyptGovernorate::cases()),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
