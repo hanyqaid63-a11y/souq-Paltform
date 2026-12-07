@@ -19,13 +19,13 @@ class PublicFeedAndContactTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_feed_shows_only_published_posts_newest_first_and_paginates_with_bounded_queries(): void
+    public function test_feed_shows_only_published_posts_newest_first_and_paginates_twenty_four_per_page_with_bounded_queries(): void
     {
         $this->travelTo(now()->startOfMinute());
         $publishedPosts = [];
         $firstImage = null;
 
-        for ($index = 0; $index < 11; $index++) {
+        for ($index = 0; $index < 25; $index++) {
             $post = $this->publishedPost(
                 User::factory()->create(),
                 'public-feed-marker-'.$index,
@@ -59,12 +59,13 @@ class PublicFeedAndContactTest extends TestCase
 
         $response->assertOk()
             ->assertSee('public-feed-marker-0')
-            ->assertDontSee('public-feed-marker-10')
+            ->assertSee('public-feed-marker-23')
+            ->assertDontSee('public-feed-marker-24')
             ->assertDontSee('hidden-pending')
             ->assertDontSee('hidden-rejected')
             ->assertDontSee('hidden-removed')
             ->assertSee(route('posts.images.show', $firstImage));
-        $this->assertLessThanOrEqual(6, count($queries));
+        $this->assertLessThanOrEqual(7, count($queries));
 
         $content = (string) $response->getContent();
         $newestPosition = strpos($content, 'public-feed-marker-0');
@@ -75,7 +76,8 @@ class PublicFeedAndContactTest extends TestCase
 
         $this->get(route('home', ['page' => 2]))
             ->assertOk()
-            ->assertSee('public-feed-marker-10')
+            ->assertSee('public-feed-marker-24')
+            ->assertDontSee('public-feed-marker-23')
             ->assertDontSee('hidden-pending');
     }
 
