@@ -273,6 +273,7 @@ class PostsFeatureTest extends TestCase
 
         $response->assertOk()
             ->assertSee(__('ui.no_posts_yet'))
+            ->assertSee('الرئيسية')
             ->assertSee(route('posts.create'));
 
         $this->assertSame(

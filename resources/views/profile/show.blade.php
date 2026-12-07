@@ -1,14 +1,15 @@
 @extends('layouts.app')
 
-@section('title', __('ui.profile_title').' | '.__('ui.brand'))
-@section('description', 'إدارة الملف الشخصي وبيانات الحساب وإعداداته على منصة سوق.')
+@section('title', __('ui.profile_title'))
+@section('description', 'إدارة الملف الشخصي وبيانات الحساب وإعداداته.')
 @section('robots', 'noindex, nofollow, noarchive')
 @section('main_class', 'min-h-screen w-full px-3 py-5 sm:px-6 sm:py-8')
 
 @section('content')
     <div class="mx-auto w-full min-w-0 max-w-[960px] space-y-5">
-        <a href="{{ route('home') }}" class="inline-flex rounded-lg text-sm font-semibold text-[var(--page-accent)] hover:text-[var(--page-text)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--page-accent)]">
-            {{ __('ui.brand') }}
+        <a href="{{ route('home') }}" class="inline-flex items-center gap-2 rounded-full border border-[var(--page-accent)]/30 bg-[var(--page-surface)]/80 px-3 py-1.5 text-xs font-bold tracking-wide text-[var(--page-accent-strong)] transition hover:bg-[var(--page-surface-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">
+            <span class="size-2 rounded-full bg-[var(--page-accent)]" aria-hidden="true"></span>
+            الرئيسية
         </a>
 
         @if (session('status'))

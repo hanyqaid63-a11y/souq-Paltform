@@ -7,7 +7,10 @@
     <section class="w-full space-y-6">
         <header class="flex flex-col gap-4 rounded-[26px] border border-[var(--page-border)] bg-[var(--page-surface)] p-5 shadow-xl shadow-[var(--page-shadow)] sm:flex-row sm:items-center sm:justify-between sm:p-7">
             <div class="flex-1">
-                <a href="{{ route('home') }}" class="text-sm font-semibold text-[var(--page-accent)] hover:text-[var(--page-text)]">{{ __('ui.brand') }}</a>
+                <a href="{{ route('home') }}" class="inline-flex items-center gap-2 rounded-full border border-[var(--page-accent)]/30 bg-[var(--page-surface)]/80 px-3 py-1.5 text-xs font-bold tracking-wide text-[var(--page-accent-strong)] transition hover:bg-[var(--page-surface-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">
+                    <span class="size-2 rounded-full bg-[var(--page-accent)]" aria-hidden="true"></span>
+                    الرئيسية
+                </a>
                 <h1 class="mt-2 text-2xl font-bold text-[var(--page-text)] sm:text-3xl">{{ __('ui.my_posts') }}</h1>
             </div>
             @if ($posts->isNotEmpty())

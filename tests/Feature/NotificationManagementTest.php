@@ -20,17 +20,19 @@ class NotificationManagementTest extends TestCase
         $user->notifications()->create([
             'id' => $notificationId,
             'type' => 'test',
-            'data' => ['message' => 'Private notification'],
+            'data' => ['kind' => 'generic', 'message' => 'Private notification'],
         ]);
         $otherUser->notifications()->create([
             'id' => $otherNotificationId,
             'type' => 'test',
-            'data' => ['message' => 'Another user notification'],
+            'data' => ['kind' => 'generic', 'message' => 'Another user notification'],
         ]);
 
         $this->actingAs($user)
             ->get(route('notifications.index'))
             ->assertOk()
+            ->assertSee('الرئيسية')
+            ->assertDontSee(__('ui.back_to_feed'))
             ->assertSee(__('ui.clear_notifications'))
             ->assertSee('onsubmit="return confirm(', false);
 
