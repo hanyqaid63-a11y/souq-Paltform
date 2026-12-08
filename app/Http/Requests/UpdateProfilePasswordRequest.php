@@ -21,8 +21,8 @@ class UpdateProfilePasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'current_password' => ['required', 'string', 'current_password'],
-            'password' => ['required', 'string', 'confirmed', Password::defaults()],
+            'current_password' => ['bail', 'required', 'string', 'max:255', 'current_password'],
+            'password' => ['bail', 'required', 'string', 'max:255', 'confirmed', Password::defaults()],
         ];
     }
 }

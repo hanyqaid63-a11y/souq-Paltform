@@ -7,7 +7,9 @@
     @php
         $imageErrors = collect($errors->getMessages())
             ->filter(fn ($messages, $field) => str_starts_with($field, 'images'))
-            ->flatten();
+            ->flatten()
+            ->unique()
+            ->values();
         $maxImages = (int) config('souq.posts.max_images');
         $maxImageSizeMb = round((int) config('souq.posts.max_image_kb') / 1024, 1);
     @endphp
@@ -77,7 +79,7 @@
                     id="images"
                     name="images[]"
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept="image/jpeg,image/png,image/webp,image/gif,image/bmp"
                     multiple
                     required
                     aria-invalid="{{ $imageErrors->isNotEmpty() ? 'true' : 'false' }}"
@@ -139,7 +141,7 @@
                 if (files.length > maxImages) {
                     clientError.textContent = @json(__('validation.posts.images_max', ['max' => $maxImages]));
                 } else if (files.some((file) => file.size > maxBytes)) {
-                    clientError.textContent = @json(__('ui.webp_client_error', ['size' => $maxImageSizeMb]));
+                    clientError.textContent = @json(__('validation.posts.image_size', ['max' => (int) config('souq.posts.max_image_kb')]));
                 }
 
                 files.slice(0, maxImages).forEach((file) => {

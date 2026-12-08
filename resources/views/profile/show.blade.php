@@ -19,33 +19,33 @@
         @endif
 
         <section class="rounded-[30px] border border-[var(--page-border)] bg-[var(--page-surface)] shadow-2xl shadow-[var(--page-shadow)]" aria-labelledby="profile-heading">
-            <div class="relative aspect-[2.3/1] min-h-36 overflow-hidden rounded-t-[30px] bg-gradient-to-l from-[#3c4652] via-[#263b48] to-[#78683d] sm:aspect-[3.2/1] sm:min-h-52">
+            <div class="relative aspect-[2.3/1] min-h-36 overflow-hidden rounded-t-[30px] bg-gradient-to-l from-[#263442] via-[#5b6258] to-[#a17d3d] sm:aspect-[3.2/1] sm:min-h-52">
                 <img id="cover-preview" src="{{ $user->cover_url ?? '' }}" data-original-src="{{ $user->cover_url ?? '' }}" alt="" class="{{ $user->cover_url ? 'block' : 'hidden' }} size-full object-cover" @if (! $user->cover_url) hidden @endif>
-                <div id="cover-placeholder" class="absolute inset-0 bg-gradient-to-br from-[#17283a] via-[#38505d] to-[#887544] {{ $user->cover_url ? 'hidden' : '' }}" @if ($user->cover_url) hidden @endif aria-hidden="true"></div>
-                <div class="absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 bg-gradient-to-b from-black/70 to-transparent p-3 sm:p-5">
+                <div id="cover-placeholder" class="absolute inset-0 bg-gradient-to-br from-[#263442] via-[#5b6258] to-[#b8862d] {{ $user->cover_url ? 'hidden' : '' }}" @if ($user->cover_url) hidden @endif aria-hidden="true"></div>
+                <div class="absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 bg-gradient-to-b from-black/75 via-black/35 to-transparent p-3 sm:p-5">
                     @if (! $user->cover_path || $errors->has('cover'))
                         <form method="POST" action="{{ route('profile.cover.store') }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2" data-profile-image-form data-preview="#cover-preview" data-placeholder="#cover-placeholder" data-max-bytes="{{ config('souq.profile_image.cover_max_kb') * 1024 }}" data-max-mb="{{ config('souq.profile_image.cover_max_kb') / 1024 }}">
                             @csrf
                             <input id="cover-file" type="file" name="cover" accept="image/webp" class="peer sr-only" data-profile-file aria-invalid="{{ $errors->has('cover') ? 'true' : 'false' }}" @if ($errors->has('cover')) aria-describedby="cover-server-error" @endif>
-                            <label for="cover-file" class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--page-surface)]/90 px-3 py-2 text-sm font-semibold text-[var(--page-text)] ring-1 ring-[var(--page-border)] transition hover:bg-[var(--page-surface-soft)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--page-accent)]">
+                            <label for="cover-file" class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-slate-950/45 px-4 py-2 text-sm font-semibold text-white shadow-lg backdrop-blur-md transition hover:bg-slate-950/65 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--page-accent)]">
                                 <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.5-2h4l1.5 2h2A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-9Z"/>
                                     <circle cx="12" cy="12.5" r="3.5"/>
                                 </svg>
                                 {{ __('ui.edit_cover') }}
                             </label>
-                            <div class="hidden flex-wrap items-center gap-2" data-upload-actions>
-                                <button type="submit" class="rounded-xl bg-[var(--page-accent)] px-3 py-2 text-sm font-bold text-[var(--page-accent-contrast)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50" data-upload-save>
+                            <div class="hidden flex flex-wrap items-center gap-2" data-upload-actions>
+                                <button type="submit" class="rounded-full bg-[var(--page-accent)] px-4 py-2 text-sm font-bold text-[var(--page-accent-contrast)] shadow-lg transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50" data-upload-save>
                                     {{ __('ui.save_image') }}
                                 </button>
-                                <button type="button" class="rounded-xl border border-[var(--page-border)] bg-[var(--page-surface)]/90 px-3 py-2 text-sm font-semibold text-[var(--page-text)] hover:bg-[var(--page-surface-soft)]" data-upload-cancel>
+                                <button type="button" class="rounded-full border border-white/25 bg-slate-950/45 px-4 py-2 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-slate-950/65" data-upload-cancel>
                                     {{ __('ui.cancel') }}
                                 </button>
-                                <p class="w-full text-xs text-[var(--page-text)]" data-webp-rule>{{ __('ui.webp_only_rule') }}</p>
-                                <p class="hidden w-full text-xs text-red-200" role="alert" data-upload-error></p>
+                                <p class="w-full rounded-full bg-slate-950/45 px-3 py-1.5 text-xs text-white/90 backdrop-blur-md" data-webp-rule>{{ __('ui.webp_only_rule') }}</p>
+                                <p class="hidden w-full rounded-lg bg-red-950/80 px-3 py-2 text-xs text-red-100" role="alert" data-upload-error></p>
                             </div>
                             @error('cover')
-                                <p id="cover-server-error" class="w-full text-sm font-semibold text-red-200" role="alert">{{ $message }}</p>
+                                <p id="cover-server-error" class="w-full rounded-lg bg-red-950/80 px-3 py-2 text-sm font-semibold text-red-100" role="alert">{{ $message }}</p>
                             @enderror
                         </form>
                     @endif
@@ -53,7 +53,7 @@
                         <form method="POST" action="{{ route('profile.cover.destroy') }}" class="mb-0 ms-auto">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="rounded-xl border border-[var(--page-border)] bg-[var(--page-surface)]/90 px-3 py-2 text-sm font-semibold text-[var(--page-text)] transition hover:bg-[var(--page-danger)]/10">
+                            <button type="submit" class="rounded-full border border-white/25 bg-slate-950/45 px-4 py-2 text-sm font-semibold text-white shadow-lg backdrop-blur-md transition hover:bg-red-950/70">
                                 {{ __('ui.remove_cover') }}
                             </button>
                         </form>
@@ -64,14 +64,14 @@
             <div class="px-4 pb-5 sm:px-8 sm:pb-7">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
-                        <div class="relative -mt-12 size-28 shrink-0 self-start rounded-full border-4 border-[var(--page-surface)] bg-[var(--page-surface-soft)] shadow-lg shadow-[var(--page-shadow)] sm:-mt-16 sm:size-36 sm:self-auto">
+                        <div class="relative -mt-12 size-28 shrink-0 self-start rounded-full border-4 border-[var(--page-surface)] bg-[var(--page-surface-soft)] shadow-xl shadow-[var(--page-shadow)] sm:-mt-16 sm:size-36 sm:self-auto">
                             <img id="avatar-preview" src="{{ $user->avatar_url ?? '' }}" data-original-src="{{ $user->avatar_url ?? '' }}" alt="{{ $user->name }}" class="{{ $user->avatar_url ? 'block' : 'hidden' }} size-full rounded-full object-cover" @if (! $user->avatar_url) hidden @endif>
                             <div id="avatar-placeholder" class="absolute inset-0 grid place-items-center rounded-full bg-gradient-to-br from-[var(--page-accent)] to-[var(--page-accent-strong)] text-4xl font-bold text-[var(--page-accent-contrast)] {{ $user->avatar_url ? 'hidden' : '' }}" @if ($user->avatar_url) hidden @endif aria-hidden="true">
                                 {{ mb_substr($user->name, 0, 1) }}
                             </div>
-                            <form method="POST" action="{{ route('profile.avatar.store') }}" enctype="multipart/form-data" class="absolute bottom-1 left-1 z-50" data-profile-image-form data-preview="#avatar-preview" data-placeholder="#avatar-placeholder" data-max-bytes="{{ config('souq.profile_image.avatar_max_kb') * 1024 }}" data-max-mb="{{ config('souq.profile_image.avatar_max_kb') / 1024 }}">
+                            <form method="POST" action="{{ route('profile.avatar.store') }}" enctype="multipart/form-data" class="absolute bottom-1 left-1 z-50" data-profile-image-form data-convert-to-webp data-preview="#avatar-preview" data-placeholder="#avatar-placeholder" data-max-bytes="{{ config('souq.profile_image.avatar_max_kb') * 1024 }}" data-max-mb="{{ config('souq.profile_image.avatar_max_kb') / 1024 }}">
                                 @csrf
-                                <input id="avatar-file" type="file" name="avatar" accept="image/webp" class="peer sr-only" data-profile-file aria-invalid="{{ $errors->has('avatar') ? 'true' : 'false' }}" @if ($errors->has('avatar')) aria-describedby="avatar-server-error" @endif>
+                                <input id="avatar-file" type="file" name="avatar" accept="image/*" class="peer sr-only" data-profile-file aria-invalid="{{ $errors->has('avatar') ? 'true' : 'false' }}" @if ($errors->has('avatar')) aria-describedby="avatar-server-error" @endif>
                                 <label for="avatar-file" class="inline-flex size-9 cursor-pointer items-center justify-center rounded-full border border-[var(--page-border)] bg-[var(--page-surface)] text-[var(--page-text)] shadow-lg transition hover:bg-[var(--page-surface-soft)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--page-accent)]" aria-label="{{ __('ui.edit_avatar') }}">
                                     <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.5-2h4l1.5 2h2A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-9Z"/>
@@ -87,7 +87,7 @@
                                             {{ __('ui.cancel') }}
                                         </button>
                                     </div>
-                                    <p class="mt-2 text-xs text-[var(--page-text-muted)]" data-webp-rule>{{ __('ui.webp_only_rule') }}</p>
+                                    <p class="mt-2 text-xs text-[var(--page-text-muted)]" data-webp-rule>{{ __('ui.avatar_auto_convert_rule') }}</p>
                                     <p class="mt-1 hidden text-xs text-red-300" role="alert" data-upload-error></p>
                                 </div>
                                 @error('avatar')
@@ -110,17 +110,23 @@
                             @if ($user->bio)
                                 <p class="mt-1 max-w-2xl break-words text-sm text-[var(--page-text-muted)]">{{ $user->bio }}</p>
                             @endif
-                            <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[var(--page-text-muted)]">
+                            <div class="mt-3 flex flex-wrap gap-2 text-xs text-[var(--page-text-muted)] sm:text-sm">
                                 @if ($user->phone)
-                                    <span dir="ltr">{{ __('ui.profile_phone') }}: {{ $user->phone }}</span>
+                                    <span dir="ltr" class="inline-flex items-center gap-1.5 rounded-full border border-[var(--page-border)] bg-[var(--page-surface-soft)] px-3 py-1.5">
+                                        <span class="font-semibold text-[var(--page-accent-strong)]">{{ __('ui.profile_phone') }}:</span>
+                                        {{ $user->phone }}
+                                    </span>
                                 @endif
                                 @if ($user->address)
-                                    <span>{{ __('ui.profile_address') }}: {{ $user->address }}</span>
+                                    <span class="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-[var(--page-border)] bg-[var(--page-surface-soft)] px-3 py-1.5">
+                                        <span class="shrink-0 font-semibold text-[var(--page-accent-strong)]">{{ __('ui.profile_address') }}:</span>
+                                        <span class="break-words">{{ $user->address }}</span>
+                                    </span>
                                 @endif
                             </div>
                         </div>
                     </div>
-                    <a href="#edit-info" class="relative z-20 inline-flex shrink-0 self-end items-center justify-center rounded-xl border border-[var(--page-border)] px-4 py-2.5 text-sm font-semibold text-[var(--page-accent)] transition hover:bg-[var(--page-surface-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">
+                    <a href="#edit-info" class="relative z-20 inline-flex shrink-0 self-end items-center justify-center rounded-full bg-[var(--page-accent)] px-5 py-2.5 text-sm font-bold text-[var(--page-accent-contrast)] shadow-md shadow-[var(--page-shadow)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--page-accent)]">
                         {{ __('ui.edit_profile') }}
                     </a>
                 </div>
@@ -330,9 +336,18 @@
                 const saveButton = form.querySelector('[data-upload-save]');
                 const cancelButton = form.querySelector('[data-upload-cancel]');
                 const errorMessage = form.querySelector('[data-upload-error]');
+                const webpRule = form.querySelector('[data-webp-rule]');
                 const preview = document.querySelector(form.dataset.preview);
                 const placeholder = document.querySelector(form.dataset.placeholder);
+                const shouldConvert = form.hasAttribute('data-convert-to-webp');
+                const originalRule = webpRule.textContent;
+                const maxBytes = Number(form.dataset.maxBytes);
+                const sizeError = shouldConvert
+                    ? @json(__('ui.profile_image_size_error', ['size' => '__SIZE__'])).replace('__SIZE__', form.dataset.maxMb)
+                    : @json(__('ui.webp_client_error', ['size' => '__SIZE__'])).replace('__SIZE__', form.dataset.maxMb);
                 let previewUrl = null;
+                let selectionId = 0;
+                let conversionPending = false;
 
                 const restorePreview = () => {
                     if (previewUrl) {
@@ -348,31 +363,7 @@
                     placeholder.classList.toggle('hidden', Boolean(originalUrl));
                 };
 
-                input.addEventListener('change', () => {
-                    const file = input.files?.[0];
-
-                    actions.classList.toggle('hidden', !file);
-                    errorMessage.classList.add('hidden');
-                    errorMessage.textContent = '';
-
-                    if (!file) {
-                        saveButton.disabled = false;
-                        restorePreview();
-
-                        return;
-                    }
-
-                    const isAllowed = file.type === 'image/webp' && file.size <= Number(form.dataset.maxBytes);
-                    saveButton.disabled = !isAllowed;
-
-                    if (!isAllowed) {
-                        errorMessage.textContent = @json(__('ui.webp_client_error', ['size' => '__SIZE__'])).replace('__SIZE__', form.dataset.maxMb);
-                        errorMessage.classList.remove('hidden');
-                        restorePreview();
-
-                        return;
-                    }
-
+                const showPreview = (file) => {
                     if (previewUrl) {
                         URL.revokeObjectURL(previewUrl);
                     }
@@ -382,23 +373,152 @@
                     preview.classList.remove('hidden');
                     placeholder.hidden = true;
                     placeholder.classList.add('hidden');
+                };
+
+                const convertToWebp = async (file) => {
+                    const bitmap = await createImageBitmap(file);
+                    const canvas = document.createElement('canvas');
+
+                    try {
+                        canvas.width = bitmap.width;
+                        canvas.height = bitmap.height;
+
+                        const context = canvas.getContext('2d');
+                        if (!context) {
+                            throw new Error('Image conversion is unavailable.');
+                        }
+
+                        context.drawImage(bitmap, 0, 0);
+
+                        const blob = await new Promise((resolve) => {
+                            canvas.toBlob(resolve, 'image/webp', 0.9);
+                        });
+
+                        if (!blob || blob.type !== 'image/webp') {
+                            throw new Error('WebP conversion is unavailable.');
+                        }
+
+                        return new File([blob], 'avatar.webp', {
+                            type: 'image/webp',
+                            lastModified: file.lastModified,
+                        });
+                    } finally {
+                        bitmap.close();
+                        canvas.width = 0;
+                        canvas.height = 0;
+                    }
+                };
+
+                input.addEventListener('change', async () => {
+                    const currentSelectionId = ++selectionId;
+                    const file = input.files?.[0];
+                    conversionPending = false;
+
+                    actions.classList.toggle('hidden', !file);
+                    errorMessage.classList.add('hidden');
+                    errorMessage.textContent = '';
+                    webpRule.textContent = originalRule;
+
+                    if (!file) {
+                        conversionPending = false;
+                        saveButton.disabled = false;
+                        restorePreview();
+
+                        return;
+                    }
+
+                    if (shouldConvert) {
+                        if (file.size > maxBytes) {
+                            saveButton.disabled = true;
+                            errorMessage.textContent = sizeError;
+                            errorMessage.classList.remove('hidden');
+                            restorePreview();
+
+                            return;
+                        }
+
+                        conversionPending = true;
+                        saveButton.disabled = true;
+                        webpRule.textContent = @json(__('ui.profile_image_converting'));
+
+                        try {
+                            const convertedFile = await convertToWebp(file);
+
+                            if (currentSelectionId !== selectionId) {
+                                return;
+                            }
+
+                            if (convertedFile.size > maxBytes) {
+                                errorMessage.textContent = sizeError;
+                                errorMessage.classList.remove('hidden');
+                                restorePreview();
+
+                                return;
+                            }
+
+                            const transfer = new DataTransfer();
+                            transfer.items.add(convertedFile);
+                            input.files = transfer.files;
+                            showPreview(convertedFile);
+                            saveButton.disabled = false;
+                        } catch {
+                            if (currentSelectionId !== selectionId) {
+                                return;
+                            }
+
+                            errorMessage.textContent = @json(__('ui.profile_image_conversion_error'));
+                            errorMessage.classList.remove('hidden');
+                            restorePreview();
+                        } finally {
+                            if (currentSelectionId === selectionId) {
+                                conversionPending = false;
+                                webpRule.textContent = originalRule;
+                            }
+                        }
+
+                        return;
+                    }
+
+                    const isAllowed = file.type === 'image/webp' && file.size <= maxBytes;
+                    saveButton.disabled = !isAllowed;
+
+                    if (!isAllowed) {
+                        errorMessage.textContent = sizeError;
+                        errorMessage.classList.remove('hidden');
+                        restorePreview();
+
+                        return;
+                    }
+
+                    showPreview(file);
                 });
 
                 cancelButton.addEventListener('click', () => {
+                    selectionId++;
+                    conversionPending = false;
                     input.value = '';
                     actions.classList.add('hidden');
                     saveButton.disabled = false;
                     errorMessage.classList.add('hidden');
                     errorMessage.textContent = '';
+                    webpRule.textContent = originalRule;
                     restorePreview();
                 });
 
                 form.addEventListener('submit', (event) => {
                     const file = input.files?.[0];
 
-                    if (!file || file.type !== 'image/webp' || file.size > Number(form.dataset.maxBytes)) {
+                    if (conversionPending) {
                         event.preventDefault();
-                        errorMessage.textContent = @json(__('ui.webp_client_error', ['size' => '__SIZE__'])).replace('__SIZE__', form.dataset.maxMb);
+
+                        return;
+                    }
+
+                    if (!file || file.type !== 'image/webp' || file.size > maxBytes) {
+                        event.preventDefault();
+                        errorMessage.textContent = shouldConvert
+                            ? @json(__('ui.profile_image_conversion_error'))
+                            : sizeError;
                         errorMessage.classList.remove('hidden');
                     }
                 });

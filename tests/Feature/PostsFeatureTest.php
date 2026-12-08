@@ -28,6 +28,7 @@ class PostsFeatureTest extends TestCase
 
         $response = $this->actingAs($user)->post(route('posts.store'), [
             'caption' => " \n <script>alert(1)</script> \0",
+            'governorate' => 'cairo',
             'images' => [
                 UploadedFile::fake()->createWithContent('original-name.jpg', $jpeg),
                 UploadedFile::fake()->createWithContent('png-disguised.webp', $this->imageBytes('png')),
@@ -103,8 +104,30 @@ class PostsFeatureTest extends TestCase
         $this->assertSame([], Storage::disk('posts_private')->allFiles());
     }
 
+    public function test_post_creation_page_shows_duplicate_image_errors_only_once(): void
+    {
+        config(['souq.posts.max_image_kb' => 1]);
+        $user = User::factory()->create();
+        $imageSizeError = __('validation.posts.image_size', ['max' => 1]);
+
+        $response = $this->from(route('posts.create'))
+            ->actingAs($user)
+            ->followingRedirects()
+            ->post(route('posts.store'), [
+                'caption' => 'Oversized images',
+                'governorate' => 'cairo',
+                'images' => [
+                    UploadedFile::fake()->createWithContent('first.jpg', str_repeat('x', 2048)),
+                    UploadedFile::fake()->createWithContent('second.jpg', str_repeat('x', 2048)),
+                ],
+            ]);
+
+        $response->assertOk()->assertSee($imageSizeError);
+        $this->assertSame(1, substr_count($response->getContent(), $imageSizeError));
+    }
+
     #[DataProvider('invalidImageKinds')]
-    public function test_only_real_jpeg_png_and_webp_contents_are_accepted(
+    public function test_non_raster_or_unsupported_uploads_are_rejected(
         string $kind,
         string $filename,
     ): void {
@@ -113,12 +136,12 @@ class PostsFeatureTest extends TestCase
         $content = match ($kind) {
             'php' => '<?php echo "not an image"; ?>',
             'svg' => '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
-            'gif' => $this->imageBytes('gif'),
             'pdf' => "%PDF-1.7\n1 0 obj\n<<>>\nendobj",
         };
 
         $this->actingAs($user)->post(route('posts.store'), [
             'caption' => 'Invalid upload',
+            'governorate' => 'cairo',
             'images' => [UploadedFile::fake()->createWithContent($filename, $content)],
         ])->assertSessionHasErrors([
             'images.0' => __('validation.posts.image_type'),
@@ -136,9 +159,34 @@ class PostsFeatureTest extends TestCase
         return [
             'php renamed as jpeg' => ['php', 'payload.jpg'],
             'script svg' => ['svg', 'payload.svg'],
-            'gif' => ['gif', 'payload.gif'],
             'pdf' => ['pdf', 'payload.pdf'],
         ];
+    }
+
+    public function test_gif_and_bmp_uploads_are_reencoded_as_webp(): void
+    {
+        Storage::fake('posts_private');
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post(route('posts.store'), [
+            'caption' => 'Raster formats',
+            'governorate' => 'cairo',
+            'images' => [
+                UploadedFile::fake()->createWithContent('animation.gif', $this->imageBytes('gif')),
+                UploadedFile::fake()->createWithContent('bitmap.bmp', $this->imageBytes('bmp')),
+            ],
+        ])->assertRedirect(route('my-posts'));
+
+        $images = Post::query()->firstOrFail()->images()->get();
+
+        $this->assertCount(2, $images);
+
+        foreach ($images as $image) {
+            $storedImage = Storage::disk('posts_private')->get($image->path);
+
+            $this->assertSame('image/webp', getimagesizefromstring($storedImage)['mime'] ?? null);
+            $this->assertStringEndsWith('.webp', $image->path);
+        }
     }
 
     public function test_upload_rejects_dimensions_before_decoding_and_rejects_oversized_files(): void
@@ -149,6 +197,7 @@ class PostsFeatureTest extends TestCase
 
         $this->post(route('posts.store'), [
             'caption' => 'Too small',
+            'governorate' => 'cairo',
             'images' => [
                 UploadedFile::fake()->createWithContent(
                     'small.png',
@@ -161,6 +210,7 @@ class PostsFeatureTest extends TestCase
 
         $this->post(route('posts.store'), [
             'caption' => 'Too large',
+            'governorate' => 'cairo',
             'images' => [
                 UploadedFile::fake()->createWithContent(
                     'large.png',
@@ -174,6 +224,7 @@ class PostsFeatureTest extends TestCase
         config(['souq.posts.max_image_kb' => 1]);
         $this->post(route('posts.store'), [
             'caption' => 'Too big',
+            'governorate' => 'cairo',
             'images' => [
                 UploadedFile::fake()->createWithContent('large.bin', str_repeat('x', 2048)),
             ],
@@ -291,6 +342,7 @@ class PostsFeatureTest extends TestCase
 
         $this->actingAs($user)->post(route('posts.store'), [
             'caption' => 'Submitted before Cairo midnight',
+            'governorate' => 'cairo',
             'images' => [$this->uploadedImage('before.webp', 'webp')],
         ])->assertRedirect(route('my-posts'));
 
@@ -300,6 +352,7 @@ class PostsFeatureTest extends TestCase
 
         $this->post(route('posts.store'), [
             'caption' => 'Over the limit',
+            'governorate' => 'cairo',
             'images' => [$this->uploadedImage('over.webp', 'webp')],
         ])->assertSessionHasErrors([
             'caption' => __('ui.daily_post_limit', ['limit' => 1]),
@@ -308,6 +361,7 @@ class PostsFeatureTest extends TestCase
         $this->travelTo('2025-01-15 22:01:00');
         $this->post(route('posts.store'), [
             'caption' => 'New Cairo day',
+            'governorate' => 'cairo',
             'images' => [$this->uploadedImage('after.webp', 'webp')],
         ])->assertRedirect(route('my-posts'));
 
@@ -329,6 +383,7 @@ class PostsFeatureTest extends TestCase
         Storage::disk('posts_private')->assertMissing($image->path);
         $this->post(route('posts.store'), [
             'caption' => 'Replaced deleted post',
+            'governorate' => 'cairo',
             'images' => [$this->uploadedImage('replacement.webp', 'webp')],
         ])->assertRedirect(route('my-posts'));
 
@@ -346,6 +401,7 @@ class PostsFeatureTest extends TestCase
 
             $this->actingAs($user)->post(route('posts.store'), [
                 'caption' => 'Over the daily limit',
+                'governorate' => 'cairo',
                 'images' => [$this->uploadedImage('limit.webp', 'webp')],
             ])->assertSessionHasErrors([
                 'caption' => __('ui.daily_post_limit', ['limit' => 1]),
@@ -373,6 +429,7 @@ class PostsFeatureTest extends TestCase
         try {
             app(CreatePost::class)->handle($user, [
                 'caption' => 'Will roll back',
+                'governorate' => 'cairo',
                 'images' => [
                     $this->uploadedImage('first.webp', 'webp'),
                     $this->uploadedImage('second.webp', 'webp'),
@@ -445,12 +502,14 @@ class PostsFeatureTest extends TestCase
         for ($attempt = 0; $attempt < 5; $attempt++) {
             $this->post(route('posts.store'), [
                 'caption' => 'Post '.$attempt,
+                'governorate' => 'cairo',
                 'images' => [$this->uploadedImage('post-'.$attempt.'.webp', 'webp')],
             ])->assertRedirect(route('my-posts'));
         }
 
         $this->post(route('posts.store'), [
             'caption' => 'Rate limited',
+            'governorate' => 'cairo',
             'images' => [$this->uploadedImage('post-limited.webp', 'webp')],
         ])->assertTooManyRequests();
 
@@ -468,6 +527,7 @@ class PostsFeatureTest extends TestCase
             'jpeg' => imagejpeg($image, null, 90),
             'png' => imagepng($image),
             'gif' => imagegif($image),
+            'bmp' => imagebmp($image),
             'webp' => imagewebp($image, null, 85),
             default => throw new \InvalidArgumentException('Unsupported test image format.'),
         };

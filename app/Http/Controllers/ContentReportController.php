@@ -48,7 +48,7 @@ class ContentReportController extends Controller
         abort_unless($reporter instanceof User, 403);
 
         $validated = Validator::make(
-            $request->all(),
+            $request->only('reason'),
             ['reason' => ['required', 'string', 'max:2000']],
             [
                 'reason.required' => __('ui.report_reason_required'),

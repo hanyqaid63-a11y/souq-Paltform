@@ -98,6 +98,20 @@ class AuthenticationTest extends TestCase
         $this->assertDatabaseCount('users', 0);
     }
 
+    public function test_registration_rejects_passwords_longer_than_255_characters(): void
+    {
+        $password = str_repeat('A', 256);
+
+        $this->from(route('register'))
+            ->post(route('register'), $this->validRegistrationData([
+                'password' => $password,
+                'password_confirmation' => $password,
+            ]))
+            ->assertSessionHasErrors(['password']);
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
     public static function invalidPhoneNumbers(): array
     {
         return [
@@ -222,6 +236,20 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_login_rejects_oversized_email_and_password_before_authentication(): void
+    {
+        $longEmail = str_repeat('a', 244).'@example.com';
+
+        $this->from(route('login'))
+            ->post(route('login'), [
+                'email' => $longEmail,
+                'password' => str_repeat('x', 256),
+            ])
+            ->assertSessionHasErrors(['email', 'password']);
+
+        $this->assertGuest();
+    }
+
     public function test_logout_ends_the_authenticated_session(): void
     {
         $user = User::factory()->create();
@@ -288,6 +316,7 @@ class AuthenticationTest extends TestCase
             'phone' => '01012345678',
             'whatsapp_number' => '01123456789',
             'address' => 'القاهرة',
+            'governorate' => 'cairo',
             'password' => 'CorrectHorse42!',
             'password_confirmation' => 'CorrectHorse42!',
             'terms_consent' => '1',

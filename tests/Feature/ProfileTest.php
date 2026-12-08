@@ -90,6 +90,9 @@ class ProfileTest extends TestCase
             ->assertSee('id="cover-placeholder"', false)
             ->assertSee('absolute inset-x-0 top-0', false)
             ->assertSee('id="avatar-placeholder"', false)
+            ->assertSee('accept="image/*"', false)
+            ->assertSee('data-convert-to-webp', false)
+            ->assertSee('createImageBitmap(file)', false)
             ->assertSee('href="#overview"', false)
             ->assertSee('href="#edit-info"', false)
             ->assertSee('href="#change-password"', false)
@@ -427,6 +430,46 @@ class ProfileTest extends TestCase
         $this->assertSame('updated@example.com', $user->fresh()->email);
     }
 
+    public function test_email_change_rejects_a_current_password_longer_than_255_characters(): void
+    {
+        $user = User::factory()->create([
+            'password' => 'CorrectHorse42!',
+        ]);
+
+        $this->actingAs($user)
+            ->put(route('profile.update'), $this->profileData($user, [
+                'email' => 'updated@example.com',
+                'email_current_password' => str_repeat('x', 256),
+            ]))
+            ->assertSessionHasErrors(['email_current_password']);
+
+        $this->assertSame($user->email, $user->fresh()->email);
+    }
+
+    public function test_password_change_rejects_credentials_longer_than_255_characters(): void
+    {
+        $user = User::factory()->create([
+            'password' => 'CorrectHorse42!',
+        ]);
+        $newPassword = str_repeat('x', 256);
+
+        $this->actingAs($user)
+            ->put(route('profile.password.update'), [
+                'current_password' => str_repeat('x', 256),
+                'password' => 'NewHorse42!',
+                'password_confirmation' => 'NewHorse42!',
+            ])
+            ->assertSessionHasErrors(['current_password']);
+
+        $this->put(route('profile.password.update'), [
+            'current_password' => 'CorrectHorse42!',
+            'password' => $newPassword,
+            'password_confirmation' => $newPassword,
+        ])->assertSessionHasErrors(['password']);
+
+        $this->assertTrue(Hash::check('CorrectHorse42!', $user->fresh()->password));
+    }
+
     public function test_profile_requests_ignore_protected_and_image_path_fields(): void
     {
         $user = User::factory()->create();
@@ -567,6 +610,7 @@ class ProfileTest extends TestCase
             'phone' => $user->phone,
             'whatsapp_number' => $user->whatsapp_number,
             'address' => $user->address,
+            'governorate' => $user->governorate?->value ?? 'cairo',
             'bio' => $user->bio,
         ], $overrides);
     }

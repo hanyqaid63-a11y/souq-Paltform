@@ -75,7 +75,7 @@ class RegisterRequest extends FormRequest
             'whatsapp_same_as_phone' => ['sometimes', 'boolean'],
             'address' => ['nullable', 'string', 'max:500'],
             'governorate' => ['required', Rule::enum(EgyptGovernorate::class)],
-            'password' => ['required', 'string', 'confirmed', Password::defaults()],
+            'password' => ['bail', 'required', 'string', 'max:255', 'confirmed', Password::defaults()],
             'terms_consent' => ['accepted'],
             ...AccessLogClientSignals::validationRules(),
         ];

@@ -56,9 +56,11 @@ class UpdateProfileRequest extends FormRequest
                 Rule::unique('admins', 'email'),
             ],
             'email_current_password' => [
+                'bail',
                 Rule::requiredIf($emailIsChanging),
                 'nullable',
                 'string',
+                'max:255',
                 'current_password',
             ],
             'phone' => [

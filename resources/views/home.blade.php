@@ -142,7 +142,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <p class="text-sm font-bold text-[var(--page-text)]">{{ __('ui.home_composer_add_to_post') }}</p>
                             <div class="flex flex-wrap items-center gap-2">
-                                <input id="home-post-images" class="sr-only" type="file" name="images[]" accept="image/jpeg,image/png,image/webp" multiple data-home-composer-images>
+                                <input id="home-post-images" class="sr-only" type="file" name="images[]" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" multiple data-home-composer-images>
                                 <label for="home-post-images" class="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg bg-[var(--page-surface-soft)] px-3 text-sm font-bold text-[var(--page-text)] transition hover:bg-[var(--page-border)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--page-accent)]">
                                     <svg class="size-5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                         <rect x="3" y="3" width="18" height="18" rx="3" />

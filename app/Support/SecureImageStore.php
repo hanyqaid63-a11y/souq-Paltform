@@ -73,21 +73,15 @@ class SecureImageStore
     public function store(UploadedFile $file, int $postId, array $inspection): array
     {
         if (
-            ! function_exists('imagecreatefromjpeg')
-            || ! function_exists('imagecreatefrompng')
-            || ! function_exists('imagecreatefromwebp')
+            ! function_exists('imagecreatefromstring')
             || ! function_exists('imagewebp')
         ) {
             throw new RuntimeException('GD with WebP support is required to process post images.');
         }
 
         try {
-            $source = match ($inspection['mime']) {
-                'image/jpeg' => imagecreatefromjpeg($file->getPathname()),
-                'image/png' => imagecreatefrompng($file->getPathname()),
-                'image/webp' => imagecreatefromwebp($file->getPathname()),
-                default => false,
-            };
+            $contents = file_get_contents($file->getPathname());
+            $source = is_string($contents) ? @imagecreatefromstring($contents) : false;
         } catch (Throwable) {
             throw ValidationException::withMessages([
                 'images' => __('validation.posts.image_decode'),
@@ -224,12 +218,21 @@ class SecureImageStore
      */
     private function isAllowedImage(string|false $detectedMime, array $image): bool
     {
-        return match ($detectedMime) {
-            'image/jpeg' => ($image[2] ?? null) === IMAGETYPE_JPEG && ($image['mime'] ?? null) === 'image/jpeg',
-            'image/png' => ($image[2] ?? null) === IMAGETYPE_PNG && ($image['mime'] ?? null) === 'image/png',
-            'image/webp' => ($image[2] ?? null) === IMAGETYPE_WEBP && ($image['mime'] ?? null) === 'image/webp',
-            default => false,
+        $expectedMime = match ($image[2] ?? null) {
+            IMAGETYPE_JPEG => 'image/jpeg',
+            IMAGETYPE_PNG => 'image/png',
+            IMAGETYPE_GIF => 'image/gif',
+            IMAGETYPE_BMP => 'image/bmp',
+            IMAGETYPE_WEBP => 'image/webp',
+            default => null,
         };
+
+        if ($expectedMime === null || ($image['mime'] ?? null) !== $expectedMime) {
+            return false;
+        }
+
+        return $detectedMime === $expectedMime
+            || ($expectedMime === 'image/bmp' && in_array($detectedMime, ['image/x-ms-bmp', 'image/x-bmp'], true));
     }
 
     private function isPathForPost(string $path, int $postId): bool
