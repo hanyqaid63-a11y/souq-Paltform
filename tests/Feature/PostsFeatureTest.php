@@ -18,7 +18,7 @@ class PostsFeatureTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_user_can_submit_a_pending_post_with_reencoded_private_webp_images(): void
+    public function test_user_post_is_published_immediately_with_reencoded_private_webp_images(): void
     {
         Storage::fake('posts_private');
         $user = User::factory()->create();
@@ -35,7 +35,7 @@ class PostsFeatureTest extends TestCase
             ],
             'status' => 'published',
             'reviewed_by' => 99,
-            'published_at' => now()->toIso8601String(),
+            'published_at' => now()->subYear()->toIso8601String(),
         ]);
 
         $response->assertRedirect(route('my-posts'))
@@ -50,10 +50,12 @@ class PostsFeatureTest extends TestCase
         $secondDecoded = getimagesizefromstring($secondStoredImage);
 
         $this->assertSame('<script>alert(1)</script>', $post->caption);
-        $this->assertSame(PostStatus::Pending, $post->status);
+        $this->assertSame(PostStatus::Published, $post->status);
         $this->assertCount(2, $images);
         $this->assertNull($post->reviewed_by);
-        $this->assertNull($post->published_at);
+        $this->assertTrue($post->published_at->isToday());
+        $this->get(route('home'))->assertOk()->assertSee(route('posts.show', $post));
+        $this->get(route('posts.show', $post))->assertOk();
         $this->assertSame('image/webp', $decoded['mime'] ?? null);
         $this->assertSame([1600, 800], [$decoded[0] ?? null, $decoded[1] ?? null]);
         $this->assertSame('image/webp', $secondDecoded['mime'] ?? null);

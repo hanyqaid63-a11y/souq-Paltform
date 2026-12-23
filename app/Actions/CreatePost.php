@@ -61,7 +61,8 @@ class CreatePost
                 $post = new Post;
                 $post->caption = $attributes['caption'];
                 $post->governorate = $attributes['governorate'];
-                $post->status = PostStatus::Pending;
+                $post->status = PostStatus::Published;
+                $post->published_at = now();
                 $lockedUser->posts()->save($post);
                 $postId = (int) $post->getKey();
 

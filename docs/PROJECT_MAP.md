@@ -13,7 +13,7 @@ All routes in `routes/web.php` use Laravel's `web` stack, including CSRF protect
 | `/logout` | POST | `AuthenticatedSessionController::destroy` | auth | End public session |
 | `/presence/ping` | POST | inline no-content response | auth, `throttle:presence` | Presence heartbeat |
 | `/posts/create` | GET | `PostController::create` | auth | Post form |
-| `/posts` | POST | `PostController::store` | auth, `throttle:post-create` | Submit pending post |
+| `/posts` | POST | `PostController::store` | auth, `throttle:post-create` | Publish post immediately |
 | `/my-posts` | GET | `PostController::index` | auth | Owner's posts |
 | `/my-posts/{post}` | DELETE | `PostController::destroy` | auth | Owner deletes post |
 | `/posts/{post}` | GET | `PostController::show` | web | Published post/comments |
@@ -33,7 +33,7 @@ All routes in `routes/web.php` use Laravel's `web` stack, including CSRF protect
 | `/supervisor` | unverified | Filament Dashboard declared by panel provider | `admin` guard; panel middleware | README documents English LTR dashboard; no matching runtime route appeared in `route:list` |
 | `/supervisor/login` | unverified | Filament login configured by panel provider | `admin` guard; supervisor cookie/locale; panel middleware | README documents login path; no matching runtime route appeared in `route:list` |
 | `/supervisor/users`, `/supervisor/users/{record}`, `/supervisor/users/{record}/edit` | GET/HEAD | Filament Users resource | `admin` guard and panel middleware | List, view, edit public accounts |
-| `/supervisor/posts`, `/supervisor/posts/{record}` | GET/HEAD | Filament Posts resource | `admin` guard and panel middleware | Review posts |
+| `/supervisor/posts`, `/supervisor/posts/{record}` | GET/HEAD | Filament Posts resource | `admin` guard and panel middleware | View and remove posts |
 | `/supervisor/comments`, `/supervisor/comments/{record}` | GET/HEAD | Filament Comments resource | `admin` guard and panel middleware | Search, view, moderate comments |
 | `/supervisor/contact-leads` | GET/HEAD | Filament PostContactClicks resource | `admin` guard and panel middleware | Read-only contact leads |
 | `/supervisor/content-reports` | GET/HEAD | Filament ContentReports resource | `admin` guard and panel middleware | Review reports |

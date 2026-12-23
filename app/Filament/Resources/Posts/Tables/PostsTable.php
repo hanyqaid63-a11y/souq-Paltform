@@ -75,55 +75,20 @@ class PostsTable
                 SelectFilter::make('status')
                     ->label('Status')
                     ->options([
-                        PostStatus::Pending->value => 'Pending',
                         PostStatus::Published->value => 'Published',
                         PostStatus::Rejected->value => 'Rejected',
                         PostStatus::Removed->value => 'Removed',
-                    ])
-                    ->default(PostStatus::Pending->value),
+                    ]),
                 Filter::make('older_than_week')
                     ->label('Older than one week')
                     ->query(fn (Builder $query): Builder => $query->where('created_at', '<', now()->subWeek())),
             ])
-            ->defaultSort('created_at', 'asc')
+            ->defaultSort('created_at', 'desc')
             ->recordActions([
                 Action::make('view')
                     ->label('View')
                     ->url(fn (Post $record): string => PostResource::getUrl('view', ['record' => $record]))
                     ->authorize(fn (Post $record): bool => auth('admin')->user()?->can('view', $record) ?? false),
-                Action::make('approve')
-                    ->label('Approve')
-                    ->color('success')
-                    ->icon(Heroicon::CheckCircle)
-                    ->requiresConfirmation()
-                    ->visible(fn (Post $record): bool => $record->status === PostStatus::Pending)
-                    ->authorize(fn (Post $record): bool => auth('admin')->user()?->can('approve', $record) ?? false)
-                    ->successNotificationTitle('Post approved')
-                    ->action(fn (Post $record, ReviewPost $reviewPost): Post => $reviewPost->handle(
-                        self::currentAdmin(),
-                        $record,
-                        PostStatus::Published,
-                    )),
-                Action::make('reject')
-                    ->label('Reject')
-                    ->color('danger')
-                    ->icon(Heroicon::XCircle)
-                    ->requiresConfirmation()
-                    ->visible(fn (Post $record): bool => $record->status === PostStatus::Pending)
-                    ->authorize(fn (Post $record): bool => auth('admin')->user()?->can('reject', $record) ?? false)
-                    ->schema([
-                        Textarea::make('reason')
-                            ->label('Rejection reason')
-                            ->required()
-                            ->maxLength(2000),
-                    ])
-                    ->successNotificationTitle('Post rejected')
-                    ->action(fn (Post $record, array $data, ReviewPost $reviewPost): Post => $reviewPost->handle(
-                        self::currentAdmin(),
-                        $record,
-                        PostStatus::Rejected,
-                        $data['reason'],
-                    )),
                 Action::make('remove')
                     ->label('Remove')
                     ->color('danger')

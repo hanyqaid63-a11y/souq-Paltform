@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Posts;
 
-use App\Enums\PostStatus;
 use App\Filament\Resources\Posts\Pages\ListPosts;
 use App\Filament\Resources\Posts\Pages\ViewPost;
 use App\Filament\Resources\Posts\RelationManagers\CommentsRelationManager;
@@ -79,20 +78,6 @@ class PostResource extends Resource
     public static function canDelete(Model $record): bool
     {
         return false;
-    }
-
-    public static function getNavigationBadge(): ?string
-    {
-        $pendingPosts = Post::query()
-            ->where('status', PostStatus::Pending->value)
-            ->count();
-
-        return $pendingPosts > 0 ? (string) $pendingPosts : null;
-    }
-
-    public static function getNavigationBadgeColor(): string|array|null
-    {
-        return 'warning';
     }
 
     public static function getPages(): array

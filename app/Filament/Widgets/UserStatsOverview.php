@@ -2,8 +2,6 @@
 
 namespace App\Filament\Widgets;
 
-use App\Enums\PostStatus;
-use App\Models\Post;
 use App\Models\User;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -113,10 +111,6 @@ class UserStatsOverview extends StatsOverviewWidget
             Stat::make(
                 'Online now, last '.(int) config('souq.stats.online_user_minutes').' minutes',
                 $onlineUsers,
-            ),
-            Stat::make(
-                'Posts awaiting review',
-                Post::query()->where('status', PostStatus::Pending->value)->count(),
             ),
             Stat::make('Contact clicks today', (int) $contactCounts->contact_clicks_today),
             Stat::make(
