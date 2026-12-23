@@ -223,13 +223,13 @@
                 </p>
             </div>
 
-            <div class="grid auto-rows-fr grid-cols-2 items-stretch gap-2 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6">
+            <div data-feed-grid class="grid auto-rows-fr grid-cols-2 items-stretch gap-2 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6">
                 @forelse ($posts as $post)
                     @php
                         $images = $post->images;
                         $firstImage = $images->first();
                     @endphp
-                    <article class="group relative flex h-full min-w-0 flex-col overflow-visible rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] shadow-md shadow-[var(--page-shadow)] transition duration-200 hover:z-30 hover:-translate-y-1 hover:shadow-xl" data-post-card>
+                    <article class="group relative flex h-full min-w-0 flex-col overflow-visible rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] shadow-md shadow-[var(--page-shadow)] transition duration-200 hover:z-30 hover:-translate-y-1 hover:shadow-xl" data-post-card data-post-id="{{ $post->id }}">
                         <div class="relative z-40 flex min-w-0 items-center justify-between gap-2 px-3 py-3 sm:px-4">
                             <div class="flex min-w-0 items-center gap-2">
                                 @if ($post->user->avatar_url)
@@ -335,7 +335,11 @@
                 @endforelse
             </div>
 
-            <nav class="rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] p-4" aria-label="{{ __('ui.feed_title') }}">
+            @if ($posts->hasMorePages())
+                <button type="button" data-feed-loader data-next-page="{{ $posts->currentPage() + 1 }}" data-loading-label="{{ __('ui.feed_loading') }}" data-retry-label="{{ __('ui.feed_load_retry') }}" class="min-h-11 w-full rounded-xl px-4 text-sm font-semibold text-[var(--page-text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--page-accent)] md:hidden" aria-live="polite">{{ __('ui.feed_load_more') }}</button>
+            @endif
+
+            <nav class="hidden rounded-2xl border border-[var(--page-border)] bg-[var(--page-surface)] p-4 md:block" aria-label="{{ __('ui.feed_title') }}">
                 {{ $posts->links() }}
             </nav>
         </section>

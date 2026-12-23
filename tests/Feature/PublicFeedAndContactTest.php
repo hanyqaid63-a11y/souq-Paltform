@@ -19,6 +19,23 @@ class PublicFeedAndContactTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_phones_load_more_posts_instead_of_page_links_and_filters_are_kept(): void
+    {
+        for ($index = 0; $index < 25; $index++) {
+            $this->publishedPost(User::factory()->create(), 'toyota-'.$index, now()->subMinutes($index));
+        }
+
+        $this->get(route('home', ['q' => 'toyota']))
+            ->assertOk()
+            ->assertSee('data-next-page="2"', false)
+            ->assertSee('q=toyota&amp;page=2', false);
+
+        $this->get(route('home', ['q' => 'toyota', 'page' => 2]))
+            ->assertOk()
+            ->assertSee('toyota-24')
+            ->assertDontSee('data-feed-loader', false);
+    }
+
     public function test_feed_shows_only_published_posts_newest_first_and_paginates_twenty_four_per_page_with_bounded_queries(): void
     {
         $this->travelTo(now()->startOfMinute());

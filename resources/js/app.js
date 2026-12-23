@@ -242,6 +242,57 @@ if (galleryDialog instanceof HTMLDialogElement) {
     });
 }
 
+const feedGrid = document.querySelector('[data-feed-grid]');
+const feedLoader = document.querySelector('[data-feed-loader]');
+
+if (feedGrid instanceof HTMLElement && feedLoader instanceof HTMLButtonElement) {
+    let isLoadingFeed = false;
+
+    const loadNextFeedPage = async () => {
+        if (isLoadingFeed) return;
+
+        isLoadingFeed = true;
+        feedObserver.unobserve(feedLoader);
+        feedLoader.textContent = feedLoader.dataset.loadingLabel;
+
+        try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('page', feedLoader.dataset.nextPage);
+
+            const response = await fetch(url, { credentials: 'same-origin' });
+
+            if (!response.ok) throw new Error('Unable to load the next feed page.');
+
+            const nextDocument = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const nextLoader = nextDocument.querySelector('[data-feed-loader]');
+
+            nextDocument.querySelectorAll('[data-feed-grid] > [data-post-card]').forEach((card) => {
+                if (!feedGrid.querySelector(`[data-post-id="${card.dataset.postId}"]`)) {
+                    feedGrid.append(card);
+                }
+            });
+
+            if (nextLoader instanceof HTMLElement) {
+                feedLoader.dataset.nextPage = nextLoader.dataset.nextPage;
+                feedObserver.observe(feedLoader);
+            } else {
+                feedLoader.remove();
+            }
+        } catch {
+            feedLoader.textContent = feedLoader.dataset.retryLabel;
+        } finally {
+            isLoadingFeed = false;
+        }
+    };
+
+    const feedObserver = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadNextFeedPage();
+    }, { rootMargin: '600px' });
+
+    feedLoader.addEventListener('click', loadNextFeedPage);
+    feedObserver.observe(feedLoader);
+}
+
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
 
 const navbarSearchShell = document.querySelector('[data-navbar-shell]');

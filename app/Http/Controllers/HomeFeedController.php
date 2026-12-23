@@ -36,7 +36,8 @@ class HomeFeedController extends Controller
             ])
             ->orderByDesc('published_at')
             ->orderByDesc('id')
-            ->paginate(24);
+            ->paginate(24)
+            ->withQueryString();
 
         $homeBanners = HomeBanner::query()
             ->where('is_active', true)
