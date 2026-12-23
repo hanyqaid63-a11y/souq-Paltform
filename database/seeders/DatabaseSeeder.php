@@ -17,6 +17,10 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(LegalPageSeeder::class);
 
+        if (! app()->environment(['local', 'testing'])) {
+            return;
+        }
+
         // User::factory(10)->create();
 
         User::factory()->create([

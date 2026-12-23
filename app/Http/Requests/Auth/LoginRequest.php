@@ -30,7 +30,7 @@ class LoginRequest extends FormRequest
     {
         return [
             'email' => ['bail', 'required', 'string', 'email', 'max:255'],
-            'password' => ['bail', 'required', 'string', 'max:255'],
+            'password' => ['bail', 'required', 'string', 'not_regex:/\x00/', 'max:255'],
             ...AccessLogClientSignals::validationRules(),
         ];
     }

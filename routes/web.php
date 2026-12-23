@@ -31,7 +31,7 @@ Route::post('/posts/{post}/contact', [PostContactController::class, 'store'])
 Route::get('/post-images/{postImage}', [PostImageController::class, 'show'])
     ->name('posts.images.show');
 Route::get('/posts/popular-hashtags', [PostController::class, 'popularHashtags'])
-    ->middleware('throttle:30,1')
+    ->middleware('throttle:30,1,popular-hashtags')
     ->name('posts.hashtags.popular');
 
 Route::get('/supervisor/post-images/{postImage}', [PostImageController::class, 'supervisor'])
@@ -40,7 +40,7 @@ Route::get('/supervisor/post-images/{postImage}', [PostImageController::class, '
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
-    Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:5,1');
+    Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:5,1,register');
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:login');
 });
@@ -59,7 +59,7 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/posts/create', [PostController::class, 'create'])->name('posts.create');
     Route::get('/posts/hashtag-suggestions', [PostController::class, 'hashtagSuggestions'])
-        ->middleware('throttle:60,1')
+        ->middleware('throttle:60,1,hashtag-suggestions')
         ->name('posts.hashtags.suggestions');
     Route::post('/posts', [PostController::class, 'store'])
         ->middleware('throttle:post-create')
@@ -70,7 +70,9 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('/my-posts/{post}', [PostController::class, 'destroy'])->name('my-posts.destroy');
 
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
-    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile', [ProfileController::class, 'update'])
+        ->middleware('throttle:profile-update')
+        ->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
         ->middleware('throttle:profile-password')
         ->name('profile.password.update');
@@ -89,5 +91,5 @@ Route::middleware('auth')->group(function (): void {
 
 Route::get('/posts/{post}', [PostController::class, 'show'])->name('posts.show');
 Route::post('/posts/{post}/reports', [ContentReportController::class, 'storePost'])
-    ->middleware(['auth', 'throttle:5,1'])
+    ->middleware(['auth', 'throttle:5,1,content-reports'])
     ->name('posts.reports.store');

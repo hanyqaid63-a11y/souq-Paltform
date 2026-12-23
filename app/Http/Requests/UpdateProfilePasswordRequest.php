@@ -22,7 +22,7 @@ class UpdateProfilePasswordRequest extends FormRequest
     {
         return [
             'current_password' => ['bail', 'required', 'string', 'max:255', 'current_password'],
-            'password' => ['bail', 'required', 'string', 'max:255', 'confirmed', Password::defaults()],
+            'password' => ['bail', 'required', 'string', 'not_regex:/\x00/', 'max:255', 'confirmed', Password::defaults()],
         ];
     }
 }

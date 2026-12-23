@@ -125,8 +125,8 @@ class SupervisorContactLeadsTest extends TestCase
         };
 
         $values = $stats->values();
+        $this->assertSame(2, (int) $values[6]);
         $this->assertSame(2, (int) $values[7]);
-        $this->assertSame(2, (int) $values[8]);
     }
 
     private function publishedPost(User $publisher, string $caption): Post

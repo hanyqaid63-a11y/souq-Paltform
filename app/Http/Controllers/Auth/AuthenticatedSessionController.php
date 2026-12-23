@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
@@ -38,6 +39,11 @@ class AuthenticatedSessionController extends Controller
     {
         $credentials = $request->safe()->only(['email', 'password']);
         $user = Auth::getProvider()->retrieveByCredentials($credentials);
+
+        if (! $user instanceof User) {
+            // Spend the same time as a real password check so response times do not reveal which emails exist.
+            Hash::make($credentials['password']);
+        }
 
         if (! $user instanceof User || ! Auth::getProvider()->validateCredentials($user, $credentials)) {
             return back()

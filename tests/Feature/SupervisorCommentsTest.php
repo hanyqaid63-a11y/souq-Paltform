@@ -148,7 +148,7 @@ class SupervisorCommentsTest extends TestCase
         };
 
         $values = $stats->values();
-        $this->assertSame(2, (int) $values[9]);
-        $this->assertSame(3, (int) $values[10]);
+        $this->assertSame(2, (int) $values[8]);
+        $this->assertSame(3, (int) $values[9]);
     }
 }

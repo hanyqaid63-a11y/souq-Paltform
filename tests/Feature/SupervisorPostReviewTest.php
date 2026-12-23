@@ -29,7 +29,7 @@ class SupervisorPostReviewTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('supervisor'));
     }
 
-    public function test_only_an_admin_can_open_the_review_queue_and_the_resource_is_view_only(): void
+    public function test_only_an_admin_can_open_the_posts_list_and_the_resource_is_view_only(): void
     {
         $this->get('/supervisor/posts')->assertRedirect('/supervisor/login');
         $this->actingAs(User::factory()->create())
@@ -49,57 +49,45 @@ class SupervisorPostReviewTest extends TestCase
         $this->get('/supervisor/posts/'.$post->id.'/edit')->assertNotFound();
     }
 
-    public function test_admin_can_approve_pending_posts_and_is_recorded_as_reviewer(): void
+    public function test_posts_list_shows_published_posts_newest_first_without_review_actions(): void
     {
-        $admin = Admin::factory()->create();
         $author = User::factory()->create();
-        $post = Post::factory()->for($author)->create();
-
-        $this->actingAs($admin, 'admin');
-        Livewire::test(ListPosts::class)
-            ->callTableAction('approve', $post)
-            ->assertHasNoTableActionErrors();
-
-        $post->refresh();
-        $this->assertSame(PostStatus::Published, $post->status);
-        $this->assertSame($admin->getKey(), $post->reviewed_by);
-        $this->assertNotNull($post->reviewed_at);
-        $this->assertNotNull($post->published_at);
-        $this->assertDatabaseHas('posts', [
-            'id' => $post->id,
-            'reviewed_by' => $admin->id,
-            'status' => PostStatus::Published->value,
+        $olderPost = Post::factory()->for($author)->create([
+            'status' => PostStatus::Published,
+            'published_at' => now()->subDay(),
+            'created_at' => now()->subDay(),
         ]);
+        $newerPost = Post::factory()->for($author)->create([
+            'status' => PostStatus::Published,
+            'published_at' => now(),
+        ]);
+
+        $this->actingAs(Admin::factory()->create(), 'admin');
+        Livewire::test(ListPosts::class)
+            ->assertCanSeeTableRecords([$newerPost, $olderPost], inOrder: true)
+            ->assertTableActionDoesNotExist('approve')
+            ->assertTableActionDoesNotExist('reject')
+            ->assertTableActionVisible('remove', $newerPost);
     }
 
-    public function test_admin_can_reject_and_remove_posts_with_required_reasons(): void
+    public function test_admin_can_remove_a_published_post_with_a_reason(): void
     {
         $admin = Admin::factory()->create();
-        $author = User::factory()->create();
-        $pendingPost = Post::factory()->for($author)->create();
-
-        $this->actingAs($admin, 'admin');
-        Livewire::test(ListPosts::class)
-            ->callTableAction('reject', $pendingPost, ['reason' => 'Missing information'])
-            ->assertHasNoTableActionErrors();
-
-        $pendingPost->refresh();
-        $this->assertSame(PostStatus::Rejected, $pendingPost->status);
-        $this->assertSame('Missing information', $pendingPost->rejection_reason);
-        $this->assertSame($admin->getKey(), $pendingPost->reviewed_by);
-
-        $publishedPost = Post::factory()->for($author)->create([
+        $post = Post::factory()->for(User::factory()->create())->create([
             'status' => PostStatus::Published,
             'published_at' => now()->subDay(),
         ]);
 
-        app(ReviewPost::class)->handle($admin, $publishedPost, PostStatus::Removed, 'Policy violation');
+        $this->actingAs($admin, 'admin');
+        Livewire::test(ListPosts::class)
+            ->callTableAction('remove', $post, ['reason' => 'Policy violation'])
+            ->assertHasNoTableActionErrors();
 
-        $publishedPost->refresh();
-        $this->assertSame(PostStatus::Removed, $publishedPost->status);
-        $this->assertSame('Policy violation', $publishedPost->rejection_reason);
-        $this->assertSame($admin->getKey(), $publishedPost->reviewed_by);
-        $this->assertNotNull($publishedPost->published_at);
+        $post->refresh();
+        $this->assertSame(PostStatus::Removed, $post->status);
+        $this->assertSame('Policy violation', $post->rejection_reason);
+        $this->assertSame($admin->getKey(), $post->reviewed_by);
+        $this->assertNotNull($post->published_at);
     }
 
     public function test_review_rejects_missing_reasons_and_rechecks_invalid_transitions(): void
@@ -153,19 +141,15 @@ class SupervisorPostReviewTest extends TestCase
             ->assertHeader('Content-Type', 'image/webp');
     }
 
-    public function test_pending_post_navigation_badge_and_dashboard_stat_count_only_pending_posts(): void
+    public function test_pending_posts_are_not_counted_in_the_navigation_or_dashboard(): void
     {
-        $admin = Admin::factory()->create();
-        $author = User::factory()->create();
-        Post::factory()->for($author)->create();
-        Post::factory()->for($author)->create(['status' => PostStatus::Published]);
+        Post::factory()->for(User::factory()->create())->create();
 
-        $this->assertSame('1', PostResource::getNavigationBadge());
+        $this->assertNull(PostResource::getNavigationBadge());
 
-        $this->actingAs($admin, 'admin');
+        $this->actingAs(Admin::factory()->create(), 'admin');
         Livewire::test(UserStatsOverview::class)
-            ->assertSee('Posts awaiting review')
-            ->assertSee('1');
+            ->assertDontSee('Posts awaiting review');
     }
 
     private function webpBytes(): string

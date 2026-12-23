@@ -56,14 +56,10 @@ class PostImageController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Content-Disposition' => 'inline',
             'Cache-Control' => $isPublic
-                ? 'public, max-age=31536000, immutable'
+                ? 'private, max-age=86400'
                 : 'private, no-store',
         ]);
 
-        if (! $isPublic) {
-            $response->setPrivate();
-        }
-
-        return $response;
+        return $response->setPrivate();
     }
 }

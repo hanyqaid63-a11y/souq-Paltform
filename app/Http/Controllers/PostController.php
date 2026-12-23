@@ -129,7 +129,7 @@ class PostController extends Controller
                 'message' => __('ui.post_submitted'),
                 'post' => [
                     'id' => $post->getKey(),
-                    'status' => __('ui.post_status_pending'),
+                    'status' => __('ui.post_status_published'),
                 ],
             ], 201);
         }

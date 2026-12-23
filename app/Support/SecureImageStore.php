@@ -31,7 +31,7 @@ class SecureImageStore
 
         $fileInfo = new \finfo(FILEINFO_MIME_TYPE);
         $detectedMime = $fileInfo->file($file->getPathname());
-        $image = getimagesize($file->getPathname());
+        $image = @getimagesize($file->getPathname());
 
         if (! is_array($image) || ! $this->isAllowedImage($detectedMime, $image)) {
             throw ValidationException::withMessages([
@@ -43,7 +43,10 @@ class SecureImageStore
         $height = (int) $image[1];
         $minimum = (int) config('souq.posts.min_dimension_px');
         $maximum = (int) config('souq.posts.max_dimension_px');
-        $maximumPixels = (int) config('souq.posts.max_pixels');
+        // PNG decoding needs about twice the memory of the other formats.
+        $maximumPixels = (int) config($detectedMime === 'image/png'
+            ? 'souq.posts.max_png_pixels'
+            : 'souq.posts.max_pixels');
 
         if (
             min($width, $height) < $minimum

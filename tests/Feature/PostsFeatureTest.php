@@ -18,7 +18,7 @@ class PostsFeatureTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_user_can_submit_a_pending_post_with_reencoded_private_webp_images(): void
+    public function test_user_post_is_published_immediately_with_reencoded_private_webp_images(): void
     {
         Storage::fake('posts_private');
         $user = User::factory()->create();
@@ -35,7 +35,7 @@ class PostsFeatureTest extends TestCase
             ],
             'status' => 'published',
             'reviewed_by' => 99,
-            'published_at' => now()->toIso8601String(),
+            'published_at' => now()->subYear()->toIso8601String(),
         ]);
 
         $response->assertRedirect(route('my-posts'))
@@ -50,10 +50,12 @@ class PostsFeatureTest extends TestCase
         $secondDecoded = getimagesizefromstring($secondStoredImage);
 
         $this->assertSame('<script>alert(1)</script>', $post->caption);
-        $this->assertSame(PostStatus::Pending, $post->status);
+        $this->assertSame(PostStatus::Published, $post->status);
         $this->assertCount(2, $images);
         $this->assertNull($post->reviewed_by);
-        $this->assertNull($post->published_at);
+        $this->assertTrue($post->published_at->isToday());
+        $this->get(route('home'))->assertOk()->assertSee(route('posts.show', $post));
+        $this->get(route('posts.show', $post))->assertOk();
         $this->assertSame('image/webp', $decoded['mime'] ?? null);
         $this->assertSame([1600, 800], [$decoded[0] ?? null, $decoded[1] ?? null]);
         $this->assertSame('image/webp', $secondDecoded['mime'] ?? null);
@@ -264,9 +266,10 @@ class PostsFeatureTest extends TestCase
             ->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private');
 
-        $this->actingAs($otherUser)
+        auth('admin')->logout();
+        $this->actingAs($otherUser, 'web')
             ->get(route('supervisor.posts.images.show', $pendingImage))
-            ->assertNotFound();
+            ->assertRedirect(route('login'));
 
         $publishedPost = Post::factory()->for($owner)->create();
         $publishedPost->status = PostStatus::Published;
@@ -278,10 +281,10 @@ class PostsFeatureTest extends TestCase
         $this->get(route('posts.images.show', $publishedImage))
             ->assertOk()
             ->assertHeader('Content-Type', 'image/webp')
-            ->assertHeader('Cache-Control', 'immutable, max-age=31536000, public')
+            ->assertHeader('Cache-Control', 'max-age=86400, private')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
 
-        $this->get('/storage/'.$publishedImage->path)->assertForbidden();
+        $this->get('/storage/'.$publishedImage->path)->assertNotFound();
     }
 
     public function test_my_posts_escapes_captions_and_deletes_only_the_owners_post_files(): void
