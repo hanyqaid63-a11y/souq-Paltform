@@ -45,7 +45,7 @@ class UserForm
                     ->password()
                     ->revealable()
                     ->nullable()
-                    ->rules([Password::defaults()])
+                    ->rules(['not_regex:/\x00/', Password::defaults()])
                     ->confirmed()
                     ->dehydrated(fn (?string $state): bool => filled($state))
                     ->helperText('Leave blank to keep the current password.'),

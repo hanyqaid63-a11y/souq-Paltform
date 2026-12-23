@@ -68,11 +68,16 @@ class AppServiceProvider extends ServiceProvider
                 : null);
         });
 
-        RateLimiter::for('login', function (Request $request): Limit {
+        RateLimiter::for('login', function (Request $request): array {
             $email = $request->input('email');
-            $email = is_string($email) ? Str::transliterate(Str::lower($email)) : '';
+            $email = is_string($email)
+                ? Str::transliterate(Str::lower(preg_replace('/\p{C}+/u', '', $email) ?? ''))
+                : '';
 
-            return Limit::perMinute(5)->by($email.'|'.$request->ip());
+            return [
+                Limit::perMinute(5)->by($email.'|'.$request->ip()),
+                Limit::perMinute(30)->by('login-ip|'.$request->ip()),
+            ];
         });
 
         RateLimiter::for('presence', fn (Request $request): Limit => Limit::perMinute(4)
@@ -83,6 +88,10 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('profile-password', fn (Request $request): Limit => Limit::perMinute(5)
             ->by('profile-password|'.$request->user()?->getAuthIdentifier()));
+
+        RateLimiter::for('profile-update', fn (Request $request): Limit => $request->filled('email_current_password')
+            ? Limit::perMinute(5)->by('profile-update|'.$request->user()?->getAuthIdentifier())
+            : Limit::none());
 
         RateLimiter::for('post-create', fn (Request $request): Limit => Limit::perMinute(5)
             ->by('post-create|'.$request->user()?->getAuthIdentifier()));

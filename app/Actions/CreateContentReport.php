@@ -38,6 +38,17 @@ class CreateContentReport
                 $reportedContent = $target->body;
             }
 
+            $pendingReport = ContentReport::query()
+                ->where('reporter_id', $reporter->getKey())
+                ->where('reportable_type', $target::class)
+                ->where('reportable_id', $target->getKey())
+                ->where('status', ContentReportStatus::Pending->value)
+                ->first();
+
+            if ($pendingReport instanceof ContentReport) {
+                return $pendingReport;
+            }
+
             $report = new ContentReport;
             $report->reporter_id = $reporter->getKey();
             $report->reported_user_id = $target->user?->getKey();

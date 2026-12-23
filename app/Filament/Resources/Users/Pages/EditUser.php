@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Pages;
 
+use App\Actions\DeleteUserAccount;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
 use App\Support\EgyptianMobileNumber;
@@ -10,6 +11,7 @@ use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 
 class EditUser extends EditRecord
 {
@@ -22,6 +24,10 @@ class EditUser extends EditRecord
                 ->label('View account')
                 ->authorize(fn (User $record): bool => UserResource::canView($record)),
             DeleteAction::make()
+                ->using(fn (User $record, DeleteUserAccount $deleteUserAccount): bool => $deleteUserAccount->handle(
+                    auth('admin')->user(),
+                    $record,
+                ))
                 ->authorize(fn (User $record): bool => UserResource::canDelete($record)),
         ];
     }
@@ -58,6 +64,7 @@ class EditUser extends EditRecord
 
         if (filled($data['password'] ?? null)) {
             $record->password = $data['password'];
+            $record->remember_token = Str::random(60);
         }
 
         $record->save();

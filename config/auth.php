@@ -112,6 +112,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Failed Login Duration
+    |--------------------------------------------------------------------------
+    |
+    | Failed supervisor logins take at least this many microseconds. Keep it
+    | longer than one bcrypt check, or response times reveal which supervisor
+    | emails exist.
+    |
+    */
+
+    'timebox_duration' => 500_000,
+
+    /*
+    |--------------------------------------------------------------------------
     | Password Confirmation Timeout
     |--------------------------------------------------------------------------
     |

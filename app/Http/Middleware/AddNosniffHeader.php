@@ -25,6 +25,13 @@ class AddNosniffHeader
             'X-XSS-Protection' => '0',
         ]);
 
+        if (! $response->headers->has('Content-Security-Policy')) {
+            $response->headers->set(
+                'Content-Security-Policy',
+                "base-uri 'self'; object-src 'none'; frame-ancestors 'none'",
+            );
+        }
+
         if ($request->isSecure()) {
             $response->headers->set(
                 'Strict-Transport-Security',

@@ -29,6 +29,7 @@ return [
         'min_dimension_px' => 300,
         'max_dimension_px' => 6000,
         'max_pixels' => 24000000,
+        'max_png_pixels' => 10000000,
         'output_longest_side_px' => 1600,
     ],
     'contact_tracking' => [

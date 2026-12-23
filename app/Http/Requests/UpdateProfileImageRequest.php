@@ -80,16 +80,6 @@ class UpdateProfileImageRequest extends FormRequest
                     return;
                 }
 
-                $decodedImage = @imagecreatefromwebp($file->getRealPath());
-
-                if (! $decodedImage instanceof \GdImage) {
-                    $validator->errors()->add($field, __('validation.profile_image.webp'));
-
-                    return;
-                }
-
-                imagedestroy($decodedImage);
-
                 $width = (int) $image[0];
                 $height = (int) $image[1];
                 $maximumDimension = (int) config('souq.profile_image.max_dimension_px');
@@ -109,7 +99,19 @@ class UpdateProfileImageRequest extends FormRequest
                     $validator->errors()->add($field, __('validation.profile_image.dimensions', [
                         'max' => $maximumDimension,
                     ]));
+
+                    return;
                 }
+
+                $decodedImage = @imagecreatefromwebp($file->getRealPath());
+
+                if (! $decodedImage instanceof \GdImage) {
+                    $validator->errors()->add($field, __('validation.profile_image.webp'));
+
+                    return;
+                }
+
+                imagedestroy($decodedImage);
             },
         ];
     }

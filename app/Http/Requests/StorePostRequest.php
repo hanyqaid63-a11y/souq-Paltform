@@ -28,6 +28,7 @@ class StorePostRequest extends FormRequest
             'images' => [
                 'required',
                 'array',
+                'list',
                 'min:1',
                 'max:'.(int) config('souq.posts.max_images'),
             ],
@@ -51,6 +52,7 @@ class StorePostRequest extends FormRequest
             'governorate.enum' => __('ui.governorate_invalid'),
             'images.required' => __('validation.posts.images_required'),
             'images.array' => __('validation.posts.images_array'),
+            'images.list' => __('validation.posts.images_array'),
             'images.min' => __('validation.posts.images_min'),
             'images.max' => __('validation.posts.images_max', [
                 'max' => (int) config('souq.posts.max_images'),

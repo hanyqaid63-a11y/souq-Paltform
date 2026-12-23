@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Pages;
 
+use App\Actions\DeleteUserAccount;
 use App\Actions\RevokeUserStrike;
 use App\Filament\Resources\Users\Actions\UserModerationActions;
 use App\Filament\Resources\Users\UserResource;
@@ -145,6 +146,10 @@ class ViewUser extends ViewRecord
             UserModerationActions::block(),
             UserModerationActions::unblock(),
             DeleteAction::make()
+                ->using(fn (User $record, DeleteUserAccount $deleteUserAccount): bool => $deleteUserAccount->handle(
+                    auth('admin')->user(),
+                    $record,
+                ))
                 ->authorize(fn (User $record): bool => UserResource::canDelete($record)),
         ];
     }

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Actions\DeleteUserAccount;
 use App\Filament\Resources\Users\Actions\UserModerationActions;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
@@ -132,6 +133,10 @@ class UsersTable
                 UserModerationActions::block(),
                 UserModerationActions::unblock(),
                 DeleteAction::make()
+                    ->using(fn (User $record, DeleteUserAccount $deleteUserAccount): bool => $deleteUserAccount->handle(
+                        auth('admin')->user(),
+                        $record,
+                    ))
                     ->label('Delete')
                     ->authorize(fn (User $record): bool => UserResource::canDelete($record)),
             ]);

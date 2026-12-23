@@ -266,9 +266,10 @@ class PostsFeatureTest extends TestCase
             ->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private');
 
-        $this->actingAs($otherUser)
+        auth('admin')->logout();
+        $this->actingAs($otherUser, 'web')
             ->get(route('supervisor.posts.images.show', $pendingImage))
-            ->assertNotFound();
+            ->assertRedirect(route('login'));
 
         $publishedPost = Post::factory()->for($owner)->create();
         $publishedPost->status = PostStatus::Published;
@@ -280,10 +281,10 @@ class PostsFeatureTest extends TestCase
         $this->get(route('posts.images.show', $publishedImage))
             ->assertOk()
             ->assertHeader('Content-Type', 'image/webp')
-            ->assertHeader('Cache-Control', 'immutable, max-age=31536000, public')
+            ->assertHeader('Cache-Control', 'max-age=86400, private')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
 
-        $this->get('/storage/'.$publishedImage->path)->assertForbidden();
+        $this->get('/storage/'.$publishedImage->path)->assertNotFound();
     }
 
     public function test_my_posts_escapes_captions_and_deletes_only_the_owners_post_files(): void
